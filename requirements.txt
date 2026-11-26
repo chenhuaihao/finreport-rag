@@ -1,10 +1,16 @@
 # === Week 1: 原生文档解析、结构化模型与离线单测 ===
-pymupdf>=1.24.0,<2.0.0       # fitz：原生数字 PDF 正文、页码、坐标与页眉页脚过滤
+pymupdf>=1.24.0,<2.0.0       # 原生数字 PDF 正文、页码、坐标与页眉页脚过滤（代码统一 import pymupdf）
 pdfplumber>=0.11.0,<1.0.0    # 页内/跨页财报表格抽取转 Markdown
 openpyxl>=3.1.0,<4.0.0       # 读取 .xlsx 财务摘要附表（.csv 使用标准库 csv）
 pydantic>=2.6.0,<3.0.0       # Pydantic v2 数据模型与校验
 python-dotenv>=1.0.0,<2.0.0  # 本地 .env 加载
-pytest>=8.0.0,<9.0.0         # 离线单元测试（表格原子保护、父子映射一致性等）
+pytest>=8.0.0,<9.0.0         # 离线单元测试
 
-# === Week 2 待追加（先不装）：openai, httpx, jieba, rank-bm25, chromadb ===
-# === Week 3 待追加（先不装）：fastapi, uvicorn, pytest-asyncio ===
+# === Week 2: 在线 LLM / Embedding / Rerank 适配器与本地混合检索（禁止 LangChain / ORM / torch）===
+openai>=1.40.0,<3.0.0        # DeepSeek 对话（OpenAI 兼容协议，解析 usage）
+httpx>=0.27.0,<1.0.0         # 硅基流动 Embedding / Rerank 调用与离线 MockTransport 测试
+jieba>=0.42.1,<1.0.0         # BM25 中文分词
+rank-bm25>=0.2.2,<1.0.0      # BM25Okapi 稀疏检索
+chromadb>=1.0.0,<2.0.0       # 本地向量持久化；会连带 onnxruntime，但全部显式传向量，默认 ONNX 模型永不加载
+
+# === Week 3 待追加（先不装）：fastapi, uvicorn ===
