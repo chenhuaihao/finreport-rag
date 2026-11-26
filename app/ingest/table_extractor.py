@@ -13,6 +13,10 @@ _NUM_TOKEN_RE = re.compile(
     r"^[\(\（\-+]?\d{1,3}(?:,\d{3})*(?:\.\d+)?%?[\)\）]?$|^[-—–]$"
 )
 _CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+# 三线表顶部需跳过的非表头行（章节号、年度行、人民币单位行、报表名称行）
+_THREE_LINE_SKIP_RE = re.compile(
+    r"^(?:[一二三四五六七八九十\d]+[、.]|\d{4}年度?(?:\s*人民币.*)?|\d{4}年\d{1,2}月\d{1,2}日|人民币(?:千|万|亿)?元|(?:合并|母公司|公司).{2,12}表)"
+)
 
 
 @dataclass
@@ -26,6 +30,12 @@ class RawPageTable:
     title: str = ""
     has_text_above: bool = False
     has_text_below: bool = False
+    is_orphan_header: bool = False
+    col_bounds: list[tuple[float, float]] = None  # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        if self.col_bounds is None:
+            self.col_bounds = []
 
 
 def clean_cell(text: str | None) -> str:
@@ -72,19 +82,52 @@ def _normalize_matrix(raw_rows: list[list[str | None]]) -> list[list[str]]:
     return [[row[c] for c in keep_cols] for row in padded] if keep_cols else []
 
 
+def _row_col_bounds(tbl: Any, row_idx: int = 0) -> list[tuple[float, float]]:
+    """提取网格表指定行的各列 X 坐标区间，用于跨页合并跨列分组表头。"""
+    if not tbl.rows or row_idx >= len(tbl.rows):
+        return []
+    return [(float(c[0]), float(c[2])) for c in tbl.rows[row_idx].cells if c is not None]
+
+
 def _extract_grid_tables(page: Any, body_top: float, body_bottom: float) -> list[RawPageTable]:
     """主策略：去除无描边底纹盒后用精确容差抽取网格线表格。"""
     filtered = page.filter(_keep_table_edge_obj)
     found = filtered.find_tables({"snap_tolerance": 3, "join_tolerance": 3})
     results: list[RawPageTable] = []
+    page_h = float(page.height)
     for tbl in found:
         x0, top, x1, bottom = (float(v) for v in tbl.bbox)
         if bottom <= body_top or top >= body_bottom:
             continue
-        matrix = _normalize_matrix(tbl.extract() or [])
+        raw_extracted = tbl.extract() or []
+        cleaned_rows = [[clean_cell(c) for c in r] for r in raw_extracted if r and any(clean_cell(c) for c in r)]
+        if not cleaned_rows:
+            continue
+        # 页底孤立 1 行表头（如汇川 P.36 研发表头、迈瑞 P.95 营收分组表头）：保留空列与列坐标供次页合并
+        if len(cleaned_rows) == 1:
+            row0 = cleaned_rows[0]
+            if (
+                bottom / max(page_h, 1.0) >= 0.70
+                and len(row0) >= 2
+                and sum(1 for c in row0 if c) >= 2
+                and not any(_is_numeric_cell(c) for c in row0)
+            ):
+                results.append(
+                    RawPageTable(
+                        [row0], (x0, top, x1, bottom), "grid", page_h,
+                        is_orphan_header=True, col_bounds=_row_col_bounds(tbl, 0),
+                    )
+                )
+            continue
+        matrix = _normalize_matrix(raw_extracted)
         if len(matrix) < 2 or len(matrix[0]) < 2:
             continue
-        results.append(RawPageTable(matrix, (x0, top, x1, bottom), "grid", float(page.height)))
+        # 取最多非空单元格的一行作为子列 X 坐标参考，方便与前页跨列分组表头对齐
+        best_r = max(range(len(tbl.rows)), key=lambda ri: sum(1 for c in tbl.rows[ri].cells if c is not None))
+        bounds = _row_col_bounds(tbl, best_r)
+        if len(bounds) != len(matrix[0]):
+            bounds = []
+        results.append(RawPageTable(matrix, (x0, top, x1, bottom), "grid", page_h, col_bounds=bounds))
     results.sort(key=lambda t: t.bbox[1])
     return results
 
@@ -145,10 +188,10 @@ def _extract_three_line_tables(page: Any, body_top: float, body_bottom: float) -
         return []
 
     start_idx = max(0, data_idxs[0] - 2)
-    # 向前吸收紧邻的列头行（排除章节标题和单位说明行）
+    # 向前吸收紧邻的列头行（排除章节标题、年度与“单位/人民币元”说明行）
     while start_idx < data_idxs[0]:
         line_txt = "".join(w["text"] for w in lines[start_idx])
-        if re.match(r"^[一二三四五六七八九十\d]+[、.]", line_txt) or "单位" in line_txt:
+        if _THREE_LINE_SKIP_RE.match(line_txt) or "单位" in line_txt or "人民币" in line_txt:
             start_idx += 1
         else:
             break
@@ -330,7 +373,19 @@ def can_merge_cross_page(prev_tbl: ParsedTable, prev_raw: RawPageTable, curr_raw
     if prev_raw.has_text_below or curr_raw.has_text_above:
         return False
     curr_cols = len(curr_raw.rows[0]) if curr_raw.rows else 0
-    if curr_cols != prev_tbl.col_count:
+    # 常规要求列数一致；若前表是页底孤立合并分组表头（如迈瑞 P.95 4 跨列对应 P.96 6 子列），允许按外框 X 对齐合并
+    cols_ok = curr_cols == prev_tbl.col_count
+    if (
+        not cols_ok
+        and prev_raw.is_orphan_header
+        and prev_tbl.col_count < curr_cols
+        and prev_raw.col_bounds
+        and len(curr_raw.col_bounds) == curr_cols
+        and abs(prev_raw.bbox[0] - curr_raw.bbox[0]) <= 12.0
+        and abs(prev_raw.bbox[2] - curr_raw.bbox[2]) <= 12.0
+    ):
+        cols_ok = True
+    if not cols_ok:
         return False
     # 网格表要求贴底贴顶；三线表审计报表（如资产负债表/利润表）每页末常有留白，允许下方无正文时续接
     min_bottom_ratio = 0.45 if prev_tbl.strategy == "three_line" else 0.70
@@ -339,9 +394,38 @@ def can_merge_cross_page(prev_tbl: ParsedTable, prev_raw: RawPageTable, curr_raw
     return curr_raw.bbox[1] / max(curr_raw.page_height, 1.0) <= 0.22
 
 
-def merge_into_table(prev_tbl: ParsedTable, curr_raw: RawPageTable, curr_page_no: int) -> None:
+def _project_orphan_header(prev_raw: RawPageTable, curr_raw: RawPageTable) -> list[str]:
+    """把页底跨列分组表头按子列中心 X 坐标投影展开到次页列数。"""
+    row0 = prev_raw.rows[0]
+    curr_cols = len(curr_raw.rows[0]) if curr_raw.rows else len(row0)
+    if len(row0) == curr_cols or not prev_raw.col_bounds or len(curr_raw.col_bounds) != curr_cols:
+        return list(row0)
+    expanded: list[str] = []
+    for cx0, cx1 in curr_raw.col_bounds:
+        mid = (cx0 + cx1) / 2.0
+        label = ""
+        for val, (px0, px1) in zip(row0, prev_raw.col_bounds):
+            if px0 - 2.0 <= mid <= px1 + 2.0:
+                label = val
+                break
+        expanded.append(label)
+    return expanded
+
+
+def merge_into_table(
+    prev_tbl: ParsedTable,
+    curr_raw: RawPageTable,
+    curr_page_no: int,
+    prev_raw: RawPageTable | None = None,
+) -> None:
     """将跨页续表原位合并进前表对象，并刷新页码范围与 Markdown。"""
-    prev_tbl.rows = _merge_continuation_rows(prev_tbl.rows, curr_raw.rows, prev_tbl.headers)
+    # 若前表是页底孤立 1 行表头（rows 为空），展开分组列并与次页首表拼回完整矩阵再展平复合表头
+    if prev_raw is not None and prev_raw.is_orphan_header and not prev_tbl.rows:
+        hdr_row = _project_orphan_header(prev_raw, curr_raw)
+        combined = _normalize_matrix([hdr_row] + curr_raw.rows)
+        prev_tbl.headers, prev_tbl.rows = split_header_and_rows(combined)
+    else:
+        prev_tbl.rows = _merge_continuation_rows(prev_tbl.rows, curr_raw.rows, prev_tbl.headers)
     prev_tbl.page_end = curr_page_no
     prev_tbl.bboxes_by_page[curr_page_no] = curr_raw.bbox
     prev_tbl.is_merged = True

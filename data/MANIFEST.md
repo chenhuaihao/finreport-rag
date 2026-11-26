@@ -18,9 +18,9 @@
 ### 3.1 文件清单
 | doc_id | 对应公司 | 覆盖年度 | 数据来源（对应 2025 年报页码） | 本地路径 | 行数 | SHA-256 |
 | :--- | :--- | :---: | :--- | :--- | :---: | :--- |
-| `byd_fin_summary` | 比亚迪 | 2023-2025 | `<如：P.10-P.12 主要会计数据>` | `data/tables/byd_fin_summary.csv` | `<待填>` | `<sha256>` |
-| `mindray_fin_summary` | 迈瑞医疗 | 2023-2025 | `<待填>` | `data/tables/mindray_fin_summary.csv` | `<待填>` | `<sha256>` |
-| `inovance_fin_summary` | 汇川技术 | 2023-2025 | `<待填>` | `data/tables/inovance_fin_summary.csv` | `<待填>` | `<sha256>` |
+| `byd_fin_summary` | 比亚迪 | 2023-2025 | `P.11 主要会计数据 / P.30 分产品毛利率 / P.39 研发投入` | `data/tables/byd_fin_summary.csv` | 24 | `b8272118f144c1be50ec640b01337c41d204b8e9e6e9bfc2fa7a38fcb32f7db5` |
+| `mindray_fin_summary` | 迈瑞医疗 | 2023-2025 | `P.20-21 主要会计数据 / P.96 医疗器械行业毛利率 / P.112 研发投入` | `data/tables/mindray_fin_summary.csv` | 25 | `6a453446b764686017711a5b4577e8851dbf2e5fe0cf013a4fa9b7bd38dece7a` |
+| `inovance_fin_summary` | 汇川技术 | 2023-2025 | `P.9 主要会计数据 / P.30 综合毛利率 / P.37 研发投入` | `data/tables/inovance_fin_summary.csv` | 26 | `ff18e5538bf932aab8af5e88c94dd57789c701307ac9c32824acb5e6aeade7eb` |
 
 ### 3.2 统一长表字段规范（防丢失单位与溯源页码）
 - 表头：`company,stock_code,fiscal_year,metric_name,value,unit,yoy_pct,source_doc_id,source_page`

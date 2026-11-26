@@ -116,6 +116,21 @@ class ChromaVectorStore:
     def count(self, strategy: str) -> int:
         return int(self._collection(strategy).count())
 
+    def count_by_doc(self, strategy: str, doc_id: str) -> int:
+        """统计指定策略集合中某文档的向量条数（用于增量指纹一致性校验）。"""
+        coll = self._collection(strategy)
+        if int(coll.count()) == 0:
+            return 0
+        res = coll.get(where={"doc_id": {"$eq": doc_id}}, include=[])
+        return len(res.get("ids") or [])
+
+    def delete_document(self, strategy: str, doc_id: str) -> None:
+        """按 (doc_id, strategy) 粒度删除单文档向量，不影响其他文档或另一套策略集合。"""
+        coll = self._collection(strategy)
+        if int(coll.count()) == 0:
+            return
+        coll.delete(where={"doc_id": {"$eq": doc_id}})
+
     def upsert(self, strategy: str, children: list[ChildChunk], embeddings: list[list[float]]) -> None:
         """按 chunk_id 幂等写入子块向量。"""
         if len(children) != len(embeddings):

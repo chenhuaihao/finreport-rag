@@ -28,7 +28,7 @@ _HEADER_FALLBACK_RE = re.compile(r"年度报告全文|半年度报告全文|年�
 _TOC_DOTS_RE = re.compile(r"(?:\.{3,}|…{2,}|·{3,})")
 _CHECKBOX_NOISE_RE = re.compile(r"^[\s√□☑☐\uf052\uf0fe\uf0a3\uf078]*(?:适用|不适用|是|否)(?:[\s√□☑☐\uf052\uf0fe\uf0a3\uf078]+(?:适用|不适用|是|否))*$")
 _STMT_FOOTER_RE = re.compile(r"^后附财务报表附注为本财务报表的组成部分")
-_UNIT_LINE_RE = re.compile(r"单位(?:为)?[：:]\s*(?:人民币)?(?:元|千元|万元|亿元|辆|台|股)")
+_UNIT_LINE_RE = re.compile(r"(?:单位(?:为)?[：:]\s*(?:人民币)?(?:元|千元|万元|亿元|辆|台|股)|人民币(?:千|万|亿)?元)")
 
 
 def _load_page_map(page_map_path: str | Path | None, total_pages: int) -> list[int]:
@@ -257,7 +257,7 @@ def parse_pdf(
                 if ti == 0 and last_page_tail_table is not None:
                     prev_tbl, prev_raw, prev_pno = last_page_tail_table
                     if can_merge_cross_page(prev_tbl, prev_raw, raw_t, prev_pno, page_no):
-                        merge_into_table(prev_tbl, raw_t, page_no)
+                        merge_into_table(prev_tbl, raw_t, page_no, prev_raw=prev_raw)
                         # 同步刷新起始页 ParsedBlock 里的表格文本，确保切分器读到最新完整表
                         for prev_page in reversed(parsed_pages):
                             if prev_page.page_no == prev_tbl.page_start:
@@ -271,9 +271,9 @@ def parse_pdf(
                         continue
 
                 tbl_section = _section_at_y(page_start_section, body_lines, raw_t.bbox[1])
-                headers, data_rows = split_header_and_rows(raw_t.rows)
+                headers, data_rows = (list(raw_t.rows[0]), []) if raw_t.is_orphan_header else split_header_and_rows(raw_t.rows)
                 title = _infer_table_title(raw_t.bbox, body_lines, prev_tbl_bottom)
-                if section_unit_note and "财务报表" in tbl_section and "单位" not in title:
+                if section_unit_note and "财务报表" in tbl_section and not _UNIT_LINE_RE.search(title):
                     title = f"{title} | {section_unit_note}" if title else section_unit_note
                 md = render_table_markdown(title, headers, data_rows)
                 tbl_obj = ParsedTable(
@@ -311,5 +311,12 @@ def parse_pdf(
                 )
             )
             last_page_tail_table = new_tail_candidate
+
+        # 清理未能与次页合并的孤立 0 数据行表头，防止污染最终切片
+        for page in parsed_pages:
+            empty_ids = {t.table_id for t in page.tables if t.row_count == 0}
+            if empty_ids:
+                page.tables = [t for t in page.tables if t.table_id not in empty_ids]
+                page.blocks = [b for b in page.blocks if not (b.table and b.table.table_id in empty_ids)]
 
     return parsed_pages
