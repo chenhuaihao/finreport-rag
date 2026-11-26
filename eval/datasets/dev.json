@@ -1,0 +1,422 @@
+[
+  {
+    "id": "dev_001",
+    "split": "dev",
+    "company": "比亚迪",
+    "fiscal_year": 2025,
+    "question_type": "fact_text",
+    "query": "比亚迪2025年度经董事会审议通过的利润分配预案（每10股派发现金红利及送转股情况）是什么？",
+    "gold_answer": "以9,117,197,565股为基数，向全体股东每10股派发现金红利3.58元（含税），送红股0股（含税），不以公积金转增股本。",
+    "gold_evidences": [
+      {
+        "doc_id": "byd_2025_ar",
+        "page_no": 5,
+        "section": "第一节 重要提示、目录和释义",
+        "evidence_type": "text",
+        "key_snippet": "向全体股东每10股派发现金红利3.58元（含税），送红股0股（含税），不以公积金转增股本"
+      }
+    ]
+  },
+  {
+    "id": "dev_002",
+    "split": "dev",
+    "company": "比亚迪",
+    "fiscal_year": 2025,
+    "question_type": "fact_text",
+    "query": "比亚迪2025年筹资活动产生的现金流量净额同比大幅变动1,118.88%的主要影响因素是什么？",
+    "gold_answer": "主要是本期配售H股及取得借款、发行债券较上年同期收到款项增加所致。",
+    "gold_evidences": [
+      {
+        "doc_id": "byd_2025_ar",
+        "page_no": 40,
+        "section": "第三节 管理层讨论与分析",
+        "evidence_type": "text",
+        "key_snippet": "主要是本期配售H股及取得借款、发行债券较上年同期收到款项增加所致"
+      }
+    ]
+  },
+  {
+    "id": "dev_003",
+    "split": "dev",
+    "company": "迈瑞医疗",
+    "fiscal_year": 2025,
+    "question_type": "fact_text",
+    "query": "迈瑞医疗2025年监护仪产品销售量和生产量同比减少超过30%的主要原因是什么？",
+    "gold_answer": "主要系国内市场受医疗新基建项目的建设周期拉长以及公开招标至收入确认的周期延长等影响，报告期内销售承压，公司根据市场和销售情况减少生产所致。",
+    "gold_evidences": [
+      {
+        "doc_id": "mindray_2025_ar",
+        "page_no": 98,
+        "section": "第三节 管理层讨论与分析",
+        "evidence_type": "text",
+        "key_snippet": "主要系国内市场受医疗新基建项目的建设周期拉长以及公开招标至收入确认的周期延长"
+      }
+    ]
+  },
+  {
+    "id": "dev_004",
+    "split": "dev",
+    "company": "迈瑞医疗",
+    "fiscal_year": 2025,
+    "question_type": "fact_text",
+    "query": "迈瑞医疗2025年投资活动现金流出较去年同期减少46.04%的主要原因是什么？",
+    "gold_answer": "主要系去年同期公司收购惠泰医疗控制权所致。",
+    "gold_evidences": [
+      {
+        "doc_id": "mindray_2025_ar",
+        "page_no": 113,
+        "section": "第三节 管理层讨论与分析",
+        "evidence_type": "text",
+        "key_snippet": "主要系去年同期公司收购惠泰医疗控制权所致"
+      }
+    ]
+  },
+  {
+    "id": "dev_005",
+    "split": "dev",
+    "company": "汇川技术",
+    "fiscal_year": 2025,
+    "question_type": "fact_text",
+    "query": "汇川技术2025年推出的iFG（汇川工业智脑）一体化AI平台全面打通了哪三大核心模块？",
+    "gold_answer": "iFG平台实现了数科中心、智能体中心、知识库中心三大核心模块的全面打通。",
+    "gold_evidences": [
+      {
+        "doc_id": "inovance_2025_ar",
+        "page_no": 28,
+        "section": "第三节 管理层讨论与分析",
+        "evidence_type": "text",
+        "key_snippet": "数科中心、智能体中心、知识库中心三大核心模块的全面打通"
+      }
+    ]
+  },
+  {
+    "id": "dev_006",
+    "split": "dev",
+    "company": "汇川技术",
+    "fiscal_year": 2025,
+    "question_type": "fact_text",
+    "query": "汇川技术2025年财务费用为-65,718,516.78元且同比变动-1,957.59%的主要原因是什么？",
+    "gold_answer": "主要是汇率波动导致汇兑收益增加。",
+    "gold_evidences": [
+      {
+        "doc_id": "inovance_2025_ar",
+        "page_no": 32,
+        "section": "第三节 管理层讨论与分析",
+        "evidence_type": "text",
+        "key_snippet": "主要是汇率波动导致汇兑收益增加"
+      }
+    ]
+  },
+  {
+    "id": "dev_007",
+    "split": "dev",
+    "company": "比亚迪",
+    "fiscal_year": 2025,
+    "question_type": "table_numeric",
+    "query": "比亚迪2025年第二季度和第四季度归属于上市公司股东的扣除非经常性损益的净利润分别是多少元？",
+    "gold_answer": "2025年第二季度为5,428,114,000.00元，第四季度为8,955,211,000.00元。",
+    "gold_evidences": [
+      {
+        "doc_id": "byd_2025_ar",
+        "page_no": 12,
+        "section": "第二节 公司简介和主要财务指标",
+        "evidence_type": "table",
+        "key_snippet": "5,428,114,000.00"
+      },
+      {
+        "doc_id": "byd_2025_ar",
+        "page_no": 12,
+        "section": "第二节 公司简介和主要财务指标",
+        "evidence_type": "table",
+        "key_snippet": "8,955,211,000.00"
+      }
+    ]
+  },
+  {
+    "id": "dev_008",
+    "split": "dev",
+    "company": "比亚迪",
+    "fiscal_year": 2025,
+    "question_type": "table_numeric",
+    "query": "比亚迪2025年境外地区的营业收入、营业成本和毛利率分别是多少？",
+    "gold_answer": "2025年境外地区营业收入为310,740,988,000.00元，营业成本为250,270,945,000.00元，毛利率为19.46%（同比增加1.88个百分点）。",
+    "gold_evidences": [
+      {
+        "doc_id": "byd_2025_ar",
+        "page_no": 30,
+        "section": "第三节 管理层讨论与分析",
+        "evidence_type": "table",
+        "key_snippet": "310,740,988,000.00"
+      },
+      {
+        "doc_id": "byd_2025_ar",
+        "page_no": 30,
+        "section": "第三节 管理层讨论与分析",
+        "evidence_type": "table",
+        "key_snippet": "250,270,945,000.00"
+      }
+    ]
+  },
+  {
+    "id": "dev_009",
+    "split": "dev",
+    "company": "迈瑞医疗",
+    "fiscal_year": 2025,
+    "question_type": "table_numeric",
+    "query": "迈瑞医疗2025年新兴业务类产品的营业收入、营业成本及毛利率分别是多少？",
+    "gold_answer": "2025年新兴业务类产品营业收入为5,377,961,114.00元，营业成本为1,949,887,263.00元，毛利率为63.74%。",
+    "gold_evidences": [
+      {
+        "doc_id": "mindray_2025_ar",
+        "page_no": 97,
+        "section": "第三节 管理层讨论与分析",
+        "evidence_type": "table",
+        "key_snippet": "5,377,961,114.00"
+      },
+      {
+        "doc_id": "mindray_2025_ar",
+        "page_no": 97,
+        "section": "第三节 管理层讨论与分析",
+        "evidence_type": "table",
+        "key_snippet": "1,949,887,263.00"
+      }
+    ]
+  },
+  {
+    "id": "dev_010",
+    "split": "dev",
+    "company": "迈瑞医疗",
+    "fiscal_year": 2025,
+    "question_type": "table_numeric",
+    "query": "根据迈瑞医疗2025年12月31日合并资产负债表，公司2025年末的商誉和存货账面金额分别是多少人民币元？",
+    "gold_answer": "2025年末商誉为11,404,095,043元，存货为5,003,717,480元。",
+    "gold_evidences": [
+      {
+        "doc_id": "mindray_2025_ar",
+        "page_no": 208,
+        "section": "第八节 财务报告",
+        "evidence_type": "table",
+        "key_snippet": "11,404,095,043"
+      },
+      {
+        "doc_id": "mindray_2025_ar",
+        "page_no": 208,
+        "section": "第八节 财务报告",
+        "evidence_type": "table",
+        "key_snippet": "5,003,717,480"
+      }
+    ]
+  },
+  {
+    "id": "dev_011",
+    "split": "dev",
+    "company": "迈瑞医疗",
+    "fiscal_year": 2025,
+    "question_type": "table_numeric",
+    "query": "迈瑞医疗2023年、2024年、2025年连续三年的研发投入金额分别是多少元？",
+    "gold_answer": "2023年为3,779,010,749.00元，2024年为4,008,274,031.00元，2025年为3,928,860,837.00元。",
+    "gold_evidences": [
+      {
+        "doc_id": "mindray_fin_summary",
+        "page_no": 112,
+        "section": "财务摘要附表",
+        "evidence_type": "tabular_row",
+        "key_snippet": "3928860837.00"
+      },
+      {
+        "doc_id": "mindray_2025_ar",
+        "page_no": 112,
+        "section": "第三节 管理层讨论与分析",
+        "evidence_type": "table",
+        "key_snippet": "3,928,860,837.00"
+      }
+    ]
+  },
+  {
+    "id": "dev_012",
+    "split": "dev",
+    "company": "汇川技术",
+    "fiscal_year": 2025,
+    "question_type": "table_numeric",
+    "query": "汇川技术2023年、2024年和2025年的研发投入占营业收入比例分别是多少？",
+    "gold_answer": "2023年为8.63%，2024年为8.50%，2025年为9.44%。",
+    "gold_evidences": [
+      {
+        "doc_id": "inovance_2025_ar",
+        "page_no": 37,
+        "section": "第三节 管理层讨论与分析",
+        "evidence_type": "table",
+        "key_snippet": "9.44%"
+      },
+      {
+        "doc_id": "inovance_2025_ar",
+        "page_no": 37,
+        "section": "第三节 管理层讨论与分析",
+        "evidence_type": "table",
+        "key_snippet": "8.63%"
+      }
+    ]
+  },
+  {
+    "id": "dev_013",
+    "split": "dev",
+    "company": "汇川技术",
+    "fiscal_year": 2025,
+    "question_type": "table_numeric",
+    "query": "汇川技术2025年前五名客户合计销售金额是多少元？占年度销售总额的比例是多少？",
+    "gold_answer": "前五名客户合计销售金额为13,522,711,968.69元，占年度销售总额比例为29.98%。",
+    "gold_evidences": [
+      {
+        "doc_id": "inovance_2025_ar",
+        "page_no": 32,
+        "section": "第三节 管理层讨论与分析",
+        "evidence_type": "table",
+        "key_snippet": "13,522,711,968.69"
+      },
+      {
+        "doc_id": "inovance_2025_ar",
+        "page_no": 32,
+        "section": "第三节 管理层讨论与分析",
+        "evidence_type": "table",
+        "key_snippet": "29.98%"
+      }
+    ]
+  },
+  {
+    "id": "dev_014",
+    "split": "dev",
+    "company": "比亚迪",
+    "fiscal_year": 2025,
+    "question_type": "cross_section",
+    "query": "比亚迪2025年研发投入金额与费用表中披露的研发费用分别是多少元？两者的差额是否等于研发投入资本化金额？",
+    "gold_answer": "2025年研发投入金额为63,441,379,000.00元，费用表研发费用为57,978,105,000.00元；两者差额为5,463,274,000.00元，恰好等于披露的研发投入资本化金额5,463,274,000.00元。",
+    "gold_evidences": [
+      {
+        "doc_id": "byd_2025_ar",
+        "page_no": 32,
+        "section": "第三节 管理层讨论与分析-费用",
+        "evidence_type": "table",
+        "key_snippet": "57,978,105,000.00"
+      },
+      {
+        "doc_id": "byd_2025_ar",
+        "page_no": 39,
+        "section": "第三节 管理层讨论与分析-研发投入",
+        "evidence_type": "table",
+        "key_snippet": "63,441,379,000.00"
+      }
+    ]
+  },
+  {
+    "id": "dev_015",
+    "split": "dev",
+    "company": "比亚迪",
+    "fiscal_year": 2025,
+    "question_type": "cross_section",
+    "query": "比亚迪2025年末在职员工总数和研发人员数量分别是多少人？研发人员占比为多少？",
+    "gold_answer": "2025年末在职员工总数为869,622人，研发人员数量为127,665人，研发人员数量占比为14.68%。",
+    "gold_evidences": [
+      {
+        "doc_id": "byd_2025_ar",
+        "page_no": 69,
+        "section": "第四节 公司治理、环境和社会-公司员工情况",
+        "evidence_type": "table",
+        "key_snippet": "869,622"
+      },
+      {
+        "doc_id": "byd_2025_ar",
+        "page_no": 39,
+        "section": "第三节 管理层讨论与分析-公司研发人员情况",
+        "evidence_type": "table",
+        "key_snippet": "127,665"
+      }
+    ]
+  },
+  {
+    "id": "dev_016",
+    "split": "dev",
+    "company": "迈瑞医疗",
+    "fiscal_year": 2025,
+    "question_type": "cross_section",
+    "query": "迈瑞医疗2025年研发投入总额与合并利润表中的研发费用分别是多少元？研发支出资本化金额占研发投入的比例是多少？",
+    "gold_answer": "2025年研发投入总额为3,928,860,837.00元，合并利润表研发费用为3,578,692,207元；研发支出资本化金额为350,168,630.00元，占研发投入的比例为8.91%。",
+    "gold_evidences": [
+      {
+        "doc_id": "mindray_2025_ar",
+        "page_no": 112,
+        "section": "第三节 管理层讨论与分析-研发投入",
+        "evidence_type": "table",
+        "key_snippet": "350,168,630.00"
+      },
+      {
+        "doc_id": "mindray_2025_ar",
+        "page_no": 211,
+        "section": "第八节 财务报告-合并利润表",
+        "evidence_type": "table",
+        "key_snippet": "3,578,692,207"
+      }
+    ]
+  },
+  {
+    "id": "dev_017",
+    "split": "dev",
+    "company": "汇川技术",
+    "fiscal_year": 2025,
+    "question_type": "cross_section",
+    "query": "汇川技术控股子公司“联合动力”2025年实现营业收入和净利润分别是多少元？其募集资金对汇川技术合并层面货币资金和筹资活动现金流产生了什么影响？",
+    "gold_answer": "联合动力2025年实现营业收入20,696,999,932.38元、净利润1,133,360,665.85元；受联合动力募集资金影响，汇川技术2025年筹资活动现金流入小计和筹资活动现金流量净额同比大幅增加，2025年末货币资金增至7,032,628,539.51元（占总资产比重提高3.64个百分点）。",
+    "gold_evidences": [
+      {
+        "doc_id": "inovance_2025_ar",
+        "page_no": 44,
+        "section": "第三节 管理层讨论与分析-主要控股参股公司分析",
+        "evidence_type": "table",
+        "key_snippet": "20,696,999,932.38"
+      },
+      {
+        "doc_id": "inovance_2025_ar",
+        "page_no": 37,
+        "section": "第三节 管理层讨论与分析-现金流",
+        "evidence_type": "text",
+        "key_snippet": "主要系本期子公司联合动力募集资金的影响"
+      },
+      {
+        "doc_id": "inovance_2025_ar",
+        "page_no": 38,
+        "section": "第三节 管理层讨论与分析-资产及负债状况分析",
+        "evidence_type": "table",
+        "key_snippet": "7,032,628,539.51"
+      }
+    ]
+  },
+  {
+    "id": "dev_018",
+    "split": "dev",
+    "company": "比亚迪",
+    "fiscal_year": 2025,
+    "question_type": "unanswerable",
+    "query": "比亚迪2023年研发投入金额和研发投入占营业收入比例分别是多少？",
+    "gold_answer": "根据已提供的比亚迪2025年年度报告内容，仅披露了2025年与2024年研发投入情况，未披露2023年研发投入金额与占比，无法回答该问题。",
+    "gold_evidences": []
+  },
+  {
+    "id": "dev_019",
+    "split": "dev",
+    "company": "迈瑞医疗",
+    "fiscal_year": 2025,
+    "question_type": "unanswerable",
+    "query": "迈瑞医疗2025年第一大客户（客户一）的具体公司全称是什么？",
+    "gold_answer": "根据已提供的迈瑞医疗2025年年度报告内容，前五大客户资料仅以“客户一”至“客户五”匿名列示，未披露第一大客户的具体公司全称，无法回答该问题。",
+    "gold_evidences": []
+  },
+  {
+    "id": "dev_020",
+    "split": "dev",
+    "company": "汇川技术",
+    "fiscal_year": 2025,
+    "question_type": "unanswerable",
+    "query": "汇川技术管理层在2025年报中给出的2026年全年营业收入具体预算目标金额（亿元）是多少？",
+    "gold_answer": "根据已提供的汇川技术2025年年度报告内容，未给出2026年全年营业收入具体预算目标金额，无法回答该问题。",
+    "gold_evidences": []
+  }
+]
