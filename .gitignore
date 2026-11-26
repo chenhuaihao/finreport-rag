@@ -1,0 +1,40 @@
+# --- 密钥与本地配置（红线）---
+.env
+.env.*
+!.env.example
+
+# --- 原始大 PDF、调试样张、解析缓存与持久化存储（合规与瘦身）---
+*.pdf
+data/raw/*
+!data/raw/.gitkeep
+data/sample/
+data/processed/
+data/chroma/
+data/index_manifest.json
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# --- 个人交接文档（避免个人背景与预算备注随公开仓库提交）---
+PROJECT2_FINREPORT_RAG_HANDOFF.md
+
+# --- Python / 虚拟环境 / 测试缓存 ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- 日志 / IDE / 系统文件 ---
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
