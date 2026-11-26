@@ -1,0 +1,2 @@
+eval/datasets/*.json text eol=lf
+eval/datasets/TEST_SET_LOCK.sha256 text eol=lf
