@@ -333,3 +333,36 @@ def test_run_eval_test_split_enforces_lock(tmp_path: Path) -> None:
 def test_run_eval_dry_run_dev_and_test() -> None:
     assert run_eval_main(["--split", "dev", "--dry-run"]) == 0
     assert run_eval_main(["--split", "test", "--dry-run"]) == 0
+
+
+def test_run_eval_retrieval_only_zero_llm_calls(build_env: Callable[..., Any]) -> None:
+    env = build_env("ok")
+    judge_client = SequenceChatClient(["{}"])
+    judge = DeepSeekLLMJudge(judge_client, env.settings)
+    items = [
+        EvalItem(
+            id="r_001", split="dev", company="比亚迪", fiscal_year=2025, question_type="table_numeric",
+            query="比亚迪2025年营业收入是多少？", gold_answer="1,000,000.00元",
+            gold_evidences=[GoldEvidence(doc_id="byd_2025_ar", page_no=11, section="财务指标", evidence_type="table", key_snippet="1,000,000.00")],
+        ),
+        EvalItem(
+            id="r_002", split="dev", company="迈瑞医疗", fiscal_year=2025, question_type="unanswerable",
+            query="迈瑞医疗2026年新能源汽车销量目标是多少？", gold_answer="未披露，无法回答。", gold_evidences=[],
+        ),
+    ]
+    sums = []
+    for mode in ("config_a", "config_d"):
+        _, s = evaluate_config(
+            items, env.pipeline, mode, budget_mode=False, filter_company=True,
+            judge=judge, skip_judge=False, persist_trace=False, retrieval_only=True,
+        )
+        sums.append(s)
+
+    assert len(env.llm.calls) == 0 and len(judge_client.calls) == 0
+    assert sums[0]["metrics"]["refusal_acc"] is None
+    assert sums[1]["metrics"]["refusal_acc"] is not None
+    md = render_summary_markdown(
+        split="dev", summaries=sums, settings=env.settings, filter_company=True,
+        budget_mode=False, seed=42, retrieval_only=True,
+    )
+    assert "N/A (retrieval)" in md

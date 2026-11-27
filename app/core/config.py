@@ -50,12 +50,12 @@ class Settings(BaseModel):
     embedding_timeout_sec: float = 30.0
     http_max_retries: int = 2
 
-    # 二阶段在线重排（阈值为占位值，仅允许在 Dev 集上校准）
+    # 二阶段在线重排（Dev 校准保守阈值：仅拦截远邻离题噪音，高分近邻不可答题由生成 Prompt 拒答兜底）
     rerank_api_key: str = ""
     rerank_base_url: str = "https://api.siliconflow.cn/v1/rerank"
     rerank_model: str = "BAAI/bge-reranker-v2-m3"
     rerank_timeout_sec: float = 10.0
-    rerank_score_threshold: float = 0.20
+    rerank_score_threshold: float = 0.50
 
     # 本地持久化
     sqlite_db_path: str = "./data/finreport.db"
@@ -69,7 +69,8 @@ class Settings(BaseModel):
     rrf_top_k: int = 20
     final_top_k: int = 5
     rrf_k: int = 60
-    max_context_chars: int = 6000
+    # 财报完整表格天然较长，放宽至 12000 字确保 Top-5 父块完整送入生成
+    max_context_chars: int = 12000
 
     # 成本单价（人民币）
     deepseek_input_price_per_1m_cny: float = 2.0

@@ -226,9 +226,10 @@ def evaluate_config(
     judge: BaseLLMJudge | None,
     skip_judge: bool,
     persist_trace: bool,
+    retrieval_only: bool = False,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """执行单组配置的逐题评测，返回 (逐题明细列表, 聚合指标字典)。"""
-    should_generate = (not budget_mode) or (mode in ("config_a", "config_d"))
+    should_generate = False if retrieval_only else ((not budget_mode) or (mode in ("config_a", "config_d")))
     should_judge = should_generate and (not skip_judge) and (judge is not None)
     records: list[dict[str, Any]] = []
 
@@ -304,6 +305,7 @@ def estimate_dry_run_cost(
     *,
     budget_mode: bool,
     skip_judge: bool,
+    retrieval_only: bool = False,
 ) -> dict[str, Any]:
     """全离线预估评测 API 调用数与人民币费用（0 外部请求）。"""
     n_total = len(items)
@@ -314,7 +316,7 @@ def estimate_dry_run_cost(
 
     per_config: list[dict[str, Any]] = []
     for idx, mode in enumerate(configs):
-        will_gen = (not budget_mode) or (mode in ("config_a", "config_d"))
+        will_gen = False if retrieval_only else ((not budget_mode) or (mode in ("config_a", "config_d")))
         will_judge = will_gen and (not skip_judge)
         use_rerank = MODE_SPECS[mode].use_rerank
 
@@ -375,6 +377,7 @@ def render_summary_markdown(
     budget_mode: bool,
     seed: int,
     test_sha256: str = "",
+    retrieval_only: bool = False,
 ) -> str:
     """生成可直接纳入项目汇报/README 的消融评测 Markdown 汇总表与小样本说明。"""
     counts = summaries[0]["counts"] if summaries else {}
@@ -387,7 +390,7 @@ def render_summary_markdown(
     if test_sha256:
         lines.append(f"- **Test 锁定哈希**：`{test_sha256}`（已通过 `TEST_SET_LOCK.sha256` 校验）")
     lines.extend([
-        f"- **运行参数**：`budget_mode={budget_mode}` · `filter_company={filter_company}` · `seed={seed}` · `Judge={PROMPT_VERSION}`",
+        f"- **运行参数**：`budget_mode={budget_mode}` · `retrieval_only={retrieval_only}` · `filter_company={filter_company}` · `seed={seed}` · `Judge={PROMPT_VERSION}`",
         f"- **模型与超参**：LLM `{settings.deepseek_model}` · Embed `{settings.embedding_model}` · Rerank `{settings.rerank_model}` (`threshold={settings.rerank_score_threshold}`, `rrf_k={settings.rrf_k}`, `top_k={settings.bm25_top_k}/{settings.vector_top_k}->{settings.rrf_top_k}->{settings.final_top_k}`, `max_ctx={settings.max_context_chars}`)",
         "",
         "## 一、4 组消融核心指标对比",
@@ -400,8 +403,8 @@ def render_summary_markdown(
         mode = s["config_mode"]
         spec = MODE_SPECS[mode]
         m = s["metrics"]
-        na_reason = "N/A (budget)" if not s["did_generate"] else "N/A (skip-judge)"
-        ref_na = "N/A (budget)"
+        na_reason = "N/A (retrieval)" if retrieval_only else ("N/A (budget)" if not s["did_generate"] else "N/A (skip-judge)")
+        ref_na = "N/A (retrieval)" if retrieval_only else "N/A (budget)"
         tbl_str = f"{m['table_hit_at_5']:.1%} ({m['pdf_table_hit_at_5']:.1%})"
         lines.append(
             f"| `{mode}` | {spec.strategy} | {'✓' if spec.use_rerank else '✗'} | "
@@ -444,6 +447,7 @@ def _build_runtime(
     *,
     budget_mode: bool,
     skip_judge: bool,
+    retrieval_only: bool = False,
 ) -> tuple[Database, QAPipeline, BaseLLMJudge | None]:
     """初始化真实运行所需的 SQLite / BM25 / Chroma 与在线客户端，空向量库提前快速失败。"""
     db_path = Path(settings.sqlite_db_path)
@@ -462,7 +466,7 @@ def _build_runtime(
                 raise RuntimeError(f"Chroma 集合 {st!r} 为空，请先运行 build_index 写入向量后再执行在线评测")
             indexes[st] = BM25Index(children)
 
-        need_llm = any((not budget_mode) or (m in ("config_a", "config_d")) for m in configs)
+        need_llm = (not retrieval_only) and any((not budget_mode) or (m in ("config_a", "config_d")) for m in configs)
         need_rerank = any(MODE_SPECS[m].use_rerank for m in configs)
 
         embedder: BaseEmbeddingClient = CachingEmbedder(SiliconFlowEmbeddingClient.from_settings(settings))
@@ -502,6 +506,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     filter_grp.add_argument("--no-company-filter", dest="filter_company", action="store_false", help="关闭元数据过滤，全库混检")
     parser.set_defaults(filter_company=True)
 
+    parser.add_argument("--retrieval-only", action="store_true", help="所有配置均仅跑检索与重排（0 DeepSeek 调用），用于 Dev 检索摸底")
     parser.add_argument("--skip-judge", action="store_true", help="跳过 LLM Judge 判分（Dev 检索调参省费用）")
     parser.add_argument("--dry-run", action="store_true", help="仅预估调用次数与人民币费用，0 外部 API 请求")
     parser.add_argument("--limit", type=int, default=0, help="小样本试跑前 N 题（0 表示全量）")
@@ -539,10 +544,14 @@ def main(argv: list[str] | None = None) -> int:
 
     settings = Settings.from_env()
     if args.dry_run:
-        est = estimate_dry_run_cost(items, configs, settings, budget_mode=args.budget_mode, skip_judge=args.skip_judge)
+        est = estimate_dry_run_cost(
+            items, configs, settings,
+            budget_mode=args.budget_mode, skip_judge=args.skip_judge, retrieval_only=args.retrieval_only,
+        )
         print(
             f"[DRY-RUN] split={args.split} | 题数={est['n_total']} (可回答={est['n_answerable']}) | "
-            f"唯一查询={est['n_unique_queries']} | budget_mode={args.budget_mode} | skip_judge={args.skip_judge} | "
+            f"唯一查询={est['n_unique_queries']} | budget_mode={args.budget_mode} | "
+            f"retrieval_only={args.retrieval_only} | skip_judge={args.skip_judge} | "
             f"filter_company={args.filter_company}"
         )
         for row in est["per_config"]:
@@ -563,7 +572,9 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = args.output_dir or Path("eval/results") / f"{args.split}_{ts}"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    db, pipeline, judge = _build_runtime(settings, configs, budget_mode=args.budget_mode, skip_judge=args.skip_judge)
+    db, pipeline, judge = _build_runtime(
+        settings, configs, budget_mode=args.budget_mode, skip_judge=args.skip_judge, retrieval_only=args.retrieval_only
+    )
     summaries: list[dict[str, Any]] = []
     try:
         for mode in configs:
@@ -576,6 +587,7 @@ def main(argv: list[str] | None = None) -> int:
                 judge=judge,
                 skip_judge=args.skip_judge,
                 persist_trace=args.record_traces,
+                retrieval_only=args.retrieval_only,
             )
             summaries.append(summary)
             detail_path = out_dir / f"details_{mode}.jsonl"
@@ -592,6 +604,7 @@ def main(argv: list[str] | None = None) -> int:
         budget_mode=args.budget_mode,
         seed=args.seed,
         test_sha256=test_sha256,
+        retrieval_only=args.retrieval_only,
     )
     summary_path = out_dir / "summary.md"
     summary_path.write_bytes(summary_md.encode("utf-8"))
