@@ -7,6 +7,7 @@ import hashlib
 import json
 import logging
 import re
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -159,6 +160,37 @@ def _parse_and_chunk(spec: DocumentSpec, strategies: list[ChunkStrategy]) -> dic
     return out
 
 
+def _embed_with_progress(
+    embedder: BaseEmbeddingClient,
+    texts: list[str],
+    doc_id: str,
+    strategy: str,
+    log_every: int = 200,
+) -> tuple[list[list[float]], int]:
+    """分片调用在线 Embedding 并每 log_every 条打印进度与累计 Token（<log_every 时单次调用保持一致）。"""
+    if len(texts) <= log_every:
+        t0 = time.perf_counter()
+        res = embedder.embed(texts)
+        logger.info("[%s | %s] Embedding 完成：%d/%d (tokens=%d, %.1fs)", doc_id, strategy, len(texts), len(texts), res.embed_tokens, time.perf_counter() - t0)
+        return res.vectors, res.embed_tokens
+
+    vectors: list[list[float]] = []
+    total_tokens = 0
+    t0 = time.perf_counter()
+    total = len(texts)
+    for start in range(0, total, log_every):
+        sub = texts[start : start + log_every]
+        res = embedder.embed(sub)
+        vectors.extend(res.vectors)
+        total_tokens += res.embed_tokens
+        done = min(start + len(sub), total)
+        logger.info(
+            "[%s | %s] Embedding 进度：%d/%d (累计 tokens=%d, %.1fs)",
+            doc_id, strategy, done, total, total_tokens, time.perf_counter() - t0,
+        )
+    return vectors, total_tokens
+
+
 def build_indexes(
     specs: list[DocumentSpec],
     settings: Settings,
@@ -217,6 +249,7 @@ def build_indexes(
                 sqlite_ok = len(db.load_children(st, doc_id=spec.doc_id)) > 0
                 chroma_ok = True if skip_embed else (store is not None and store.count_by_doc(st, spec.doc_id) > 0)
                 if cached and cached.get("fingerprint") == fp and sqlite_ok and chroma_ok:
+                    logger.info("[%s | %s] 指纹与索引校验命中，已跳过重跑", spec.doc_id, st)
                     summary.docs.append(
                         DocStrategyStat(
                             spec.doc_id, spec.doc_type, st, "skipped",
@@ -229,9 +262,14 @@ def build_indexes(
             if not pending:
                 continue
 
+            logger.info("正在解析与切片 %s（待处理策略：%s）...", spec.doc_id, ", ".join(pending))
+            t_parse = time.perf_counter()
             by_st = _parse_and_chunk(spec, pending)
+            logger.info("%s 解析与切片完成（%.1fs）", spec.doc_id, time.perf_counter() - t_parse)
             for st in pending:
+                t_st = time.perf_counter()
                 parents, children = by_st[st]
+                logger.info("[%s | %s] 开始入库：parents=%d, children=%d ...", spec.doc_id, st, len(parents), len(children))
                 # 按 (doc_id, strategy) 精确清理旧数据，不碰另一套策略与其他文档
                 db.delete_document(spec.doc_id, st)
                 if store is not None:
@@ -242,9 +280,10 @@ def build_indexes(
 
                 actual_tokens = 0
                 if active_embedder is not None and store is not None and children:
-                    emb_res = active_embedder.embed([c.content for c in children])
-                    store.upsert(st, children, emb_res.vectors)
-                    actual_tokens = emb_res.embed_tokens
+                    vectors, actual_tokens = _embed_with_progress(
+                        active_embedder, [c.content for c in children], spec.doc_id, st
+                    )
+                    store.upsert(st, children, vectors)
                     summary.total_actual_embed_tokens += actual_tokens
 
                 fp = _strategy_fingerprint(file_sha, st, model_id, embedded=not skip_embed)
@@ -259,6 +298,10 @@ def build_indexes(
                 chars = sum(c.char_count for c in children)
                 est_tok = estimate_tokens_conservative([c.content for c in children])
                 action = "sqlite_only" if skip_embed else "indexed"
+                logger.info(
+                    "[%s | %s] 已完成并落盘 manifest（action=%s, children=%d, actual_tokens=%d, 耗时=%.1fs）",
+                    spec.doc_id, st, action, len(children), actual_tokens, time.perf_counter() - t_st,
+                )
                 summary.docs.append(
                     DocStrategyStat(spec.doc_id, spec.doc_type, st, action, len(parents), len(children), chars, est_tok, actual_tokens)
                 )

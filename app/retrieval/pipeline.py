@@ -82,17 +82,19 @@ class QAPipeline:
             timings.bm25_ms = _ms(t)
             vec_hits, vector_degraded = self._vector_search(spec.strategy, index, req.query, filters, timings, usage)
 
-            pool = s.rrf_top_k if spec.use_rerank else s.final_top_k
+            is_pc = spec.strategy == "parent_child"
+            # parent_child 先取 Top-20 候选子块池再按 parent_id 去重凑满 5 个父块，避免同父块多个子块挤占槽位
+            pool = s.rrf_top_k if (spec.use_rerank or is_pc) else s.final_top_k
             fused = rrf_fuse(bm25_hits, vec_hits, k=s.rrf_k, top_n=pool)
             candidates_in = len(fused)
 
             gate_refuse = False
             if spec.use_rerank and fused:
-                fused, degraded, top1, gate_refuse = self._rerank(req.query, fused, timings, usage)
+                fused, degraded, top1, gate_refuse = self._rerank(req.query, fused, timings, usage, keep_all=is_pc)
 
             if fused and not gate_refuse:
                 parents = self.db.get_parents([c.child.parent_id for c in fused])
-                selected = backtrack_parents(fused, parents, s.max_context_chars)
+                selected = backtrack_parents(fused, parents, s.max_context_chars, max_parents=s.final_top_k)
 
             if not selected:
                 # 无候选 / 重排低于阈值：直接拒答，不调用 LLM，节省费用
@@ -173,20 +175,25 @@ class QAPipeline:
         fused: list[FusedCandidate],
         timings: StageTimings,
         usage: UsageStats,
+        *,
+        keep_all: bool = False,
     ) -> tuple[list[FusedCandidate], bool, float | None, bool]:
         """返回 (精排后候选, 是否降级, top1 分数, 是否触发阈值拒答)。"""
+        if not fused:
+            return [], False, None, False
         s = self.settings
+        top_n = len(fused) if keep_all else min(s.final_top_k, len(fused))
         t = time.perf_counter()
         try:
             if self.reranker is None:
                 raise RerankError("未配置重排器")
             usage.rerank_calls += 1  # 超时的请求也可能已计费，按发起次数计
-            result = self.reranker.rerank(query, [c.child.content for c in fused], top_n=s.final_top_k)
+            result = self.reranker.rerank(query, [c.child.content for c in fused], top_n=top_n)
             usage.rerank_tokens += result.tokens
             if not result.ranked:
                 raise RerankError("重排返回空结果")
             reranked: list[FusedCandidate] = []
-            for idx, score in result.ranked[: s.final_top_k]:
+            for idx, score in result.ranked[:top_n]:
                 fused[idx].rerank_score = score
                 reranked.append(fused[idx])
             top1 = reranked[0].rerank_score
@@ -195,7 +202,8 @@ class QAPipeline:
         except Exception as exc:
             # 超时 / HTTP 错误 / 响应非法一律降级回 RRF 排序；降级时 RRF 分不可比，不做阈值门控
             logger.warning("重排失败，降级为 RRF 排序：%s: %s", type(exc).__name__, exc)
-            return fused[: s.final_top_k], True, None, False
+            fallback = fused if keep_all else fused[: s.final_top_k]
+            return fallback, True, None, False
         finally:
             timings.rerank_ms = _ms(t)
 

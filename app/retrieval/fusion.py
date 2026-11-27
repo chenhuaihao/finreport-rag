@@ -56,8 +56,9 @@ def backtrack_parents(
     candidates: list[FusedCandidate],
     parents: dict[str, ParentChunk],
     max_chars: int,
+    max_parents: int | None = None,
 ) -> list[tuple[ParentChunk, list[FusedCandidate]]]:
-    """按候选顺序回溯父块并去重；超出字数预算的父块整体跳过（表格绝不截半），首个父块必保留。"""
+    """按候选顺序对 parent_id 保序去重，凑满 max_parents 个不同父块（并受 max_chars 预算控制，首个必留）。"""
     grouped: OrderedDict[str, list[FusedCandidate]] = OrderedDict()
     for cand in candidates:
         pid = cand.child.parent_id
@@ -69,6 +70,8 @@ def backtrack_parents(
     selected: list[tuple[ParentChunk, list[FusedCandidate]]] = []
     used = 0
     for pid, cands in grouped.items():
+        if max_parents is not None and len(selected) >= max_parents:
+            break
         parent = parents[pid]
         if selected and used + parent.char_count > max_chars:
             continue

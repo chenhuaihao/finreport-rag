@@ -6,11 +6,16 @@ from pathlib import Path
 
 import pytest
 
+from app.core.config import Settings
 from app.db.database import Database
 from app.observability.traces import TraceRecord, insert_trace, percentile_nearest_rank, summarize_traces
+from app.retrieval.bm25_index import BM25Index
+from app.retrieval.pipeline import QAPipeline
 from app.retrieval.prompt_guard import REFUSAL_TEXT, build_messages, extract_citations
-from app.schemas.document import ParentChunk
+from app.retrieval.vector_store import ChromaVectorStore
+from app.schemas.document import ChildChunk, ParentChunk
 from app.schemas.qa import QARequest
+from tests.conftest import FakeChatClient, FakeReranker, HashingEmbedder
 
 BYD = {"company": "比亚迪", "fiscal_year": 2025}
 STAGES = ("bm25_ms", "embed_ms", "vector_ms", "rerank_ms", "llm_ms", "total_ms")
@@ -30,7 +35,9 @@ def test_parent_backtrack_dedup_and_fixed_identity(build_env) -> None:
 
     parent_ids = [c.parent_id for c in resp.chunks]
     assert len(parent_ids) == len(set(parent_ids)), "同一父块只能出现一次"
-    assert resp.candidates_in == 5 and len(resp.chunks) < resp.candidates_in, "多个子块应合并到同一父块"
+    # parent_child 先拉取 Top-20 候选子块池，再去重凑满最多 final_top_k=5 个不同父块
+    assert 5 < resp.candidates_in <= env.settings.rrf_top_k
+    assert len(resp.chunks) <= env.settings.final_top_k and len(resp.chunks) < resp.candidates_in, "多个子块应合并到同一父块"
     table = next(c for c in resp.chunks if c.parent_id == "byd_2025_ar_pc_p00000")
     assert len(table.child_ids) >= 2
     assert all(cid.startswith(f"{c.parent_id}_c") for c in resp.chunks for cid in c.child_ids)
@@ -140,6 +147,8 @@ def test_config_modes_matrix(build_env) -> None:
         if uses_rerank:
             assert resp.candidates_in > 5 and resp.top1_rerank_score is not None and len(resp.chunks) <= 5
             assert all(c.rerank_score is not None for c in resp.chunks)
+        elif mode == "config_b":
+            assert resp.candidates_in > 5 and len(resp.chunks) <= 5 and resp.top1_rerank_score is None
         else:
             assert resp.candidates_in <= 5 and resp.top1_rerank_score is None
         assert env.trace_row(resp.trace_id)["config_mode"] == mode
@@ -183,3 +192,58 @@ def test_trace_summary_avg_and_p95(tmp_path: Path) -> None:
     assert summarize_traces(db)["count"] == 11
     assert percentile_nearest_rank([], 95) == 0.0 and percentile_nearest_rank([3.0, 1.0, 2.0], 50) == 2.0
     db.close()
+
+
+def test_parent_child_dedup_fills_top5_without_crowding(tmp_path: Path) -> None:
+    """同一父块的多个高分子块排在最前时，不应挤占后续其他父块的 Top-5 槽位；且空候选不会向 Rerank 传 top_n=0。"""
+    settings = Settings(sqlite_db_path=str(tmp_path / "dedup.db"), chroma_persist_dir=str(tmp_path / "chroma"))
+    db = Database(settings.sqlite_db_path)
+    db.init_schema()
+    try:
+        store = ChromaVectorStore(settings.chroma_persist_dir)
+        embedder = HashingEmbedder()
+        reranker = FakeReranker("ok")
+        llm = FakeChatClient()
+
+        parents: list[ParentChunk] = []
+        children: list[ChildChunk] = []
+        # p0 有 4 个高命中子块，p1..p5 各有 1 个命中子块，共 6 个不同父块、9 个子块
+        for i in range(6):
+            pid = f"byd_2025_ar_pc_p{i:05d}"
+            p_text = f"父块{i} 研发投入 费用 营收 资本化"
+            parents.append(ParentChunk(
+                parent_id=pid, doc_id="byd_2025_ar", company="比亚迪", fiscal_year=2025,
+                page_no=30 + i, page_end=30 + i, content_type="table", content=p_text, char_count=len(p_text),
+            ))
+            n_kids = 4 if i == 0 else 1
+            for j in range(n_kids):
+                kw = "研发投入 费用 营收 资本化 " * (3 if i == 0 else 1)
+                c_text = f"{kw} 子块{i}_{j}"
+                children.append(ChildChunk(
+                    chunk_id=f"{pid}_c{j:03d}", parent_id=pid, strategy="parent_child",
+                    doc_id="byd_2025_ar", company="比亚迪", fiscal_year=2025,
+                    page_no=30 + i, page_end=30 + i, content_type="table", content=c_text, char_count=len(c_text),
+                ))
+
+        db.upsert_parents(parents, "parent_child")
+        db.upsert_children(children)
+        store.upsert("parent_child", children, embedder.embed([c.content for c in children]).vectors)
+        pipeline = QAPipeline(settings, db, {"parent_child": BM25Index(children)}, store, embedder, llm, reranker)
+
+        for mode in ("config_b", "config_d"):
+            resp = pipeline.answer(QARequest(query="研发投入 费用 营收 资本化", config_mode=mode, company="比亚迪"), generate=False)
+            assert not resp.vector_degraded
+            pids = [c.parent_id for c in resp.chunks]
+            assert len(pids) == 5 and len(set(pids)) == 5, f"{mode} 应凑满 5 个不重复父块，实际 {pids}"
+            p0_chunk = next(c for c in resp.chunks if c.parent_id == "byd_2025_ar_pc_p00000")
+            assert len(p0_chunk.child_ids) == 4, "同一父块合并后应保留全部命中的 4 个子块 ID"
+
+        # 空候选集直接短路，不得调用 Rerank（防止 top_n=0）
+        calls_before = reranker.calls
+        empty_resp = pipeline.answer(QARequest(query="研发投入", config_mode="config_d", company="不存在公司"), generate=False)
+        assert empty_resp.refused and reranker.calls == calls_before
+    finally:
+        db.close()
+        from chromadb.api.client import SharedSystemClient
+
+        SharedSystemClient.clear_system_cache()
