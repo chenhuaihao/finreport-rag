@@ -78,6 +78,16 @@ class Settings(BaseModel):
     embedding_price_per_1m_cny: float = 0.0
     rerank_price_per_1k_req_cny: float = 0.0
 
+    # 服务监听、公网防刷限流与预算熔断
+    app_host: str = "0.0.0.0"
+    app_port: int = 8001
+    trust_proxy_headers: bool = False
+    rate_limit_per_minute: int = 10
+    api_read_rate_limit_per_minute: int = 60
+    daily_qa_limit: int = 100
+    daily_ip_qa_limit: int = 30
+    daily_budget_cny: float = 1.0
+
     @classmethod
     def from_env(cls) -> Settings:
         """读取 .env 与系统环境变量；空字符串视为未配置，沿用默认值。"""

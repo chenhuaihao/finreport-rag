@@ -204,6 +204,54 @@ class Database:
         """删除某文档某策略的全部父块（子块经外键级联删除），用于切分策略变更后重建。"""
         self.execute("DELETE FROM parent_chunks WHERE doc_id = ? AND strategy = ?", (doc_id, strategy))
 
+    def get_index_counts(self) -> dict[str, Any]:
+        """统计 SQLite 中父块与子块按策略分组计数及总计（用于 /health 就绪检查）。"""
+        by_strategy = {
+            "fixed": {"parent_chunks": 0, "child_chunks": 0},
+            "parent_child": {"parent_chunks": 0, "child_chunks": 0},
+        }
+        for row in self.fetchall("SELECT strategy, COUNT(*) AS cnt FROM parent_chunks GROUP BY strategy"):
+            if row["strategy"] in by_strategy:
+                by_strategy[row["strategy"]]["parent_chunks"] = int(row["cnt"])
+        for row in self.fetchall("SELECT strategy, COUNT(*) AS cnt FROM child_chunks GROUP BY strategy"):
+            if row["strategy"] in by_strategy:
+                by_strategy[row["strategy"]]["child_chunks"] = int(row["cnt"])
+        return {
+            "parent_chunks": sum(v["parent_chunks"] for v in by_strategy.values()),
+            "child_chunks": sum(v["child_chunks"] for v in by_strategy.values()),
+            "by_strategy": by_strategy,
+        }
+
+    def list_documents(self, strategy: str = "parent_child") -> list[dict[str, Any]]:
+        """按策略聚合已入库文档清单（优先 parent_child；无数据时回退全表聚合）。"""
+        sql = (
+            "SELECT doc_id, company, fiscal_year, doc_type, "
+            "MAX(page_end) AS page_count, COUNT(*) AS chunk_count "
+            "FROM parent_chunks WHERE strategy = ? "
+            "GROUP BY doc_id, company, fiscal_year, doc_type "
+            "ORDER BY fiscal_year DESC, company, doc_type, doc_id"
+        )
+        rows = self.fetchall(sql, (strategy,))
+        if not rows:
+            rows = self.fetchall(
+                "SELECT doc_id, company, fiscal_year, doc_type, "
+                "MAX(page_end) AS page_count, COUNT(*) AS chunk_count "
+                "FROM parent_chunks "
+                "GROUP BY doc_id, company, fiscal_year, doc_type "
+                "ORDER BY fiscal_year DESC, company, doc_type, doc_id"
+            )
+        return [
+            {
+                "doc_id": row["doc_id"],
+                "company": row["company"],
+                "fiscal_year": int(row["fiscal_year"]),
+                "doc_type": row["doc_type"],
+                "page_count": int(row["page_count"] or 0),
+                "chunk_count": int(row["chunk_count"] or 0),
+            }
+            for row in rows
+        ]
+
     def close(self) -> None:
         with self._lock:
             self._conn.close()

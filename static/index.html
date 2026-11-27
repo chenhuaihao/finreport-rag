@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>finreport-rag · 年报高精度问答审阅台</title>
+  <style>
+    :root { --bg:#f4f6f9; --card:#fff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --pri:#1d4ed8; --pri-bg:#eff6ff; --ok:#047857; --ok-bg:#ecfdf5; --warn:#b45309; --warn-bg:#fffbeb; --err:#b91c1c; --err-bg:#fef2f2; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); line-height:1.55; }
+    .wrap { max-width:1180px; margin:0 auto; padding:16px; }
+    header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; }
+    h1 { margin:0; font-size:19px; font-weight:700; }
+    .badge { font-size:12px; padding:4px 10px; border-radius:999px; background:var(--ok-bg); color:var(--ok); border:1px solid #a7f3d0; }
+    .badge.warn { background:var(--warn-bg); color:var(--warn); border-color:#fde68a; }
+    .grid { display:grid; grid-template-columns:340px 1fr; gap:14px; align-items:start; }
+    @media (max-width:860px) { .grid { grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; box-shadow:0 1px 2px rgba(0,0,0,.03); }
+    .field { margin-bottom:10px; }
+    label { display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:4px; }
+    select, textarea, button { font:inherit; }
+    select, textarea { width:100%; border:1px solid #d1d5db; border-radius:8px; padding:8px 10px; background:#fff; color:var(--ink); }
+    textarea { min-height:92px; resize:vertical; }
+    .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .presets { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+    .preset-btn { text-align:left; font-size:12px; padding:7px 9px; border-radius:8px; border:1px solid var(--line); background:#f9fafb; color:var(--ink); cursor:pointer; }
+    .preset-btn:hover { border-color:var(--pri); background:var(--pri-bg); }
+    .primary { width:100%; border:none; border-radius:8px; padding:10px 14px; background:var(--pri); color:#fff; font-weight:600; cursor:pointer; }
+    .primary:disabled { opacity:.6; cursor:not-allowed; }
+    .hint { font-size:12px; color:var(--muted); margin-top:6px; }
+    .alert { padding:10px 12px; border-radius:8px; font-size:13px; margin-bottom:10px; }
+    .alert.refusal { background:var(--warn-bg); color:var(--warn); border:1px solid #fde68a; font-weight:600; }
+    .alert.error { background:var(--err-bg); color:var(--err); border:1px solid #fecaca; }
+    .answer { white-space:pre-wrap; font-size:14px; background:#f9fafb; border:1px solid var(--line); border-radius:8px; padding:12px; min-height:64px; }
+    .tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+    .tag { font-size:12px; padding:2px 8px; border-radius:6px; background:var(--pri-bg); color:var(--pri); }
+    .tag.bad { background:var(--err-bg); color:var(--err); }
+    .metrics-bar { margin-top:10px; padding:8px 10px; border-radius:8px; background:#f3f4f6; font-size:12px; color:#374151; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    .ev-list { margin-top:12px; display:flex; flex-direction:column; gap:8px; }
+    details.ev { border:1px solid var(--line); border-radius:8px; background:#fff; }
+    details.ev summary { cursor:pointer; padding:9px 12px; font-size:13px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; list-style:none; }
+    details.ev summary::-webkit-details-marker { display:none; }
+    .ev-meta { font-size:12px; color:var(--muted); }
+    pre.snippet { margin:0; padding:10px 12px; border-top:1px solid var(--line); background:#fafafa; font-size:12px; line-height:1.5; white-space:pre-wrap; word-break:break-word; overflow-x:auto; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    .traces-box { margin-top:14px; }
+    .traces-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+    .mini-btn { padding:4px 10px; font-size:12px; border:1px solid #d1d5db; background:#fff; border-radius:6px; cursor:pointer; }
+    table.tr { width:100%; border-collapse:collapse; font-size:12px; }
+    table.tr th, table.tr td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; }
+    .empty { color:var(--muted); font-size:13px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>finreport-rag · 年报与财报附表审阅台</h1>
+    <span id="healthBadge" class="badge">正在检查索引状态…</span>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <div class="row2">
+        <div class="field">
+          <label for="company">公司范围</label>
+          <select id="company"><option value="">全部公司</option></select>
+        </div>
+        <div class="field">
+          <label for="year">报告年度</label>
+          <select id="year"><option value="">全部年度</option></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="mode">检索模式（支持现场消融对比）</label>
+        <select id="mode">
+          <option value="config_d" selected>Config D（父子切分+表格保护+重排·默认）</option>
+          <option value="config_a">Config A（固定500字基线·无重排）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>预设代表性示例（来自 Dev 集，点击同步筛选条件）</label>
+        <div class="presets" id="presetBox"></div>
+      </div>
+      <div class="field">
+        <label for="query">提问内容（限 500 字）</label>
+        <textarea id="query" maxlength="500" placeholder="请输入年报或财报附表问题，按 Ctrl+Enter 发送…"></textarea>
+      </div>
+      <button id="askBtn" class="primary" type="button">发起检索问答</button>
+      <div class="hint">单次请求全程可观测；若命中成本熔断或频次上限将自动保护。</div>
+    </section>
+
+    <section class="card">
+      <div id="statusAlert"></div>
+      <div id="answerBox" class="answer empty">请选择预设示例或输入问题后点击「发起检索问答」。</div>
+      <div id="citationTags" class="tags"></div>
+      <div id="metricsBar" class="metrics-bar">等待查询：分段耗时与 Token 费用将在此展示。</div>
+      <h3 style="margin:14px 0 6px;font-size:14px;">溯源证据卡片（Top-K 原文与表格预览）</h3>
+      <div id="evidenceList" class="ev-list"><div class="empty">暂无检索证据。</div></div>
+    </section>
+  </div>
+
+  <details class="card traces-box" id="tracesPanel">
+    <summary style="cursor:pointer;font-weight:600;font-size:14px;">可观测账本与近期 Trace（点击展开 / 实时刷新）</summary>
+    <div style="margin-top:10px;">
+      <div class="traces-head">
+        <span id="tracesSummary" class="hint" style="margin:0;">尚未加载</span>
+        <button id="refreshTraces" class="mini-btn" type="button">刷新观测</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="tr">
+          <thead><tr><th>时间 (UTC)</th><th>模式</th><th>问题</th><th>总耗时</th><th>费用(CNY)</th><th>状态</th></tr></thead>
+          <tbody id="tracesBody"><tr><td colspan="6" class="empty">展开面板后自动加载…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+</div>
+
+<script>
+const PRESETS = [
+  { tag: "[复杂表格 · 比亚迪]", company: "比亚迪", year: "2025", query: "比亚迪2025年第二季度和第四季度归属于上市公司股东的扣除非经常性损益的净利润分别是多少元？" },
+  { tag: "[跨章节 · 汇川]", company: "汇川技术", year: "2025", query: "汇川技术控股子公司“联合动力”2025年实现营业收入和净利润分别是多少元？其募集资金对汇川技术合并层面货币资金和筹资活动现金流产生了什么影响？" },
+  { tag: "[事实文本 · 迈瑞]", company: "迈瑞医疗", year: "2025", query: "迈瑞医疗2025年监护仪产品销售量和生产量同比减少超过30%的主要原因是什么？" },
+  { tag: "[不可答拒答 · 迈瑞]", company: "迈瑞医疗", year: "2025", query: "迈瑞医疗2025年第一大客户（客户一）的具体公司全称是什么？" }
+];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+
+function syncSelect(el, val) {
+  const hasOpt = Array.from(el.options).some((o) => o.value === val);
+  if (!hasOpt && val) {
+    const opt = document.createElement("option");
+    opt.value = val; opt.textContent = val;
+    el.appendChild(opt);
+  }
+  el.value = val;
+}
+
+function renderPresets() {
+  const box = $("presetBox");
+  PRESETS.forEach((p) => {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "preset-btn";
+    btn.innerHTML = `<strong>${esc(p.tag)}</strong> ${esc(p.query.slice(0, 34))}…`;
+    btn.addEventListener("click", () => {
+      syncSelect($("company"), p.company);
+      syncSelect($("year"), p.year);
+      $("query").value = p.query;
+      $("query").focus();
+    });
+    box.appendChild(btn);
+  });
+}
+
+async function loadMeta() {
+  try {
+    const [hr, dr] = await Promise.all([fetch("/health"), fetch("/api/documents")]);
+    if (hr.ok) {
+      const h = await hr.json();
+      const b = $("healthBadge");
+      b.textContent = `${h.status === "ok" ? "就绪" : "降级"} | 父块 ${h.sqlite.parent_chunks} / 子块 ${h.sqlite.child_chunks} | 默认 ${h.default_config_mode}`;
+      b.className = h.status === "ok" ? "badge" : "badge warn";
+    }
+    if (dr.ok) {
+      const d = await dr.json();
+      d.companies.forEach((c) => { const o = document.createElement("option"); o.value = c; o.textContent = c; $("company").appendChild(o); });
+      d.fiscal_years.forEach((y) => { const o = document.createElement("option"); o.value = String(y); o.textContent = `${y} 年`; $("year").appendChild(o); });
+    }
+  } catch (_) {
+    $("healthBadge").textContent = "服务连接异常";
+    $("healthBadge").className = "badge warn";
+  }
+}
+
+function renderQA(data) {
+  const alerts = [];
+  if (data.refused) alerts.push('<div class="alert refusal">证据不足 · 已安全拒答（未生成无依据内容）</div>');
+  if (data.rerank_degraded) alerts.push('<div class="alert error">重排服务超时或不可用，本次已自动降级为 RRF 排序。</div>');
+  if (data.vector_degraded) alerts.push('<div class="alert error">向量检索不可用，本次已自动降级为 BM25 检索。</div>');
+  $("statusAlert").innerHTML = alerts.join("");
+
+  const box = $("answerBox");
+  box.className = "answer";
+  box.textContent = data.answer || "";
+
+  $("citationTags").innerHTML = (data.citations || []).map((c) =>
+    `<span class="tag ${c.valid ? "" : "bad"}">[${esc(c.company)} P.${c.page_no}] ${c.valid ? "✓ 已核验" : "⚠ 越界"}</span>`
+  ).join("");
+
+  const t = data.timings || {}; const u = data.usage || {};
+  $("metricsBar").textContent =
+    `[${data.mode}] BM25 ${t.bm25_ms ?? 0}ms · Embed ${t.embed_ms ?? 0}ms · Vec ${t.vector_ms ?? 0}ms · ` +
+    `Rerank ${t.rerank_ms ?? 0}ms · LLM ${t.llm_ms ?? 0}ms · Total ${t.total_ms ?? 0}ms | ` +
+    `Tokens: In ${u.prompt_tokens ?? 0} / Out ${u.completion_tokens ?? 0} / Emb ${u.embed_tokens ?? 0} | ` +
+    `估算 ¥${Number(u.estimated_cost_cny ?? 0).toFixed(6)}`;
+
+  const evs = data.evidences || [];
+  $("evidenceList").innerHTML = evs.length ? evs.map((e, idx) => {
+    const pages = e.page_end > e.page_no ? `P.${e.page_no}-P.${e.page_end}` : `P.${e.page_no}`;
+    const kind = e.content_type === "table" ? "表格" : "正文";
+    const scLabel = e.score_type === "rerank" ? "Rerank" : "RRF";
+    return `<details class="ev"${idx === 0 ? " open" : ""}>
+      <summary>
+        <span><strong>#${idx + 1} ${esc(e.company)}</strong> · ${esc(e.doc_id)} · <strong>${pages}</strong> · ${esc(e.section || "未分节")}</span>
+        <span class="ev-meta">[${kind}] ${scLabel}: ${Number(e.score).toFixed(4)}</span>
+      </summary>
+      <pre class="snippet">${esc(e.snippet)}</pre>
+    </details>`;
+  }).join("") : '<div class="empty">本次无入选证据卡片。</div>';
+}
+
+async function submitQA() {
+  const query = $("query").value.trim();
+  if (!query) { $("statusAlert").innerHTML = '<div class="alert error">请输入问题内容后再提交。</div>'; return; }
+  const btn = $("askBtn");
+  btn.disabled = true; btn.textContent = "检索与生成中…";
+  $("statusAlert").innerHTML = "";
+  try {
+    const body = {
+      query,
+      company: $("company").value || null,
+      fiscal_year: $("year").value ? Number($("year").value) : null,
+      mode: $("mode").value
+    };
+    const resp = await fetch("/api/qa", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body) });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      $("statusAlert").innerHTML = `<div class="alert error">请求被拦截或失败（HTTP ${resp.status}）：${esc(data.message || data.detail || "请稍后重试")}</div>`;
+      return;
+    }
+    renderQA(data);
+    if ($("tracesPanel").open) loadTraces();
+  } catch (_) {
+    $("statusAlert").innerHTML = '<div class="alert error">网络请求失败，请检查服务是否正常运行。</div>';
+  } finally {
+    btn.disabled = false; btn.textContent = "发起检索问答";
+  }
+}
+
+async function loadTraces() {
+  try {
+    const r = await fetch("/api/traces?limit=10&offset=0");
+    if (!r.ok) return;
+    const d = await r.json();
+    const s = d.summary; const tot = (s.stages && s.stages.total_ms) || {avg_ms:0, p95_ms:0};
+    $("tracesSummary").textContent =
+      `累计 ${d.total} 条 | Total Avg/P95: ${tot.avg_ms}/${tot.p95_ms} ms | 降级 ${s.degraded_count} 次 | ` +
+      `今日 ¥${s.today_cost_cny.toFixed(4)} / 熔断 ¥${s.daily_budget_cny.toFixed(2)} | 累计 ¥${s.total_cost_cny.toFixed(4)}`;
+    $("tracesBody").innerHTML = d.items.length ? d.items.map((it) => `<tr>
+      <td>${esc(it.created_at.slice(0,19).replace("T"," "))}</td>
+      <td>${esc(it.config_mode)}</td>
+      <td>${esc(it.query.slice(0,28))}${it.query.length > 28 ? "…" : ""}</td>
+      <td>${it.total_ms} ms</td>
+      <td>¥${Number(it.estimated_cost_cny).toFixed(5)}</td>
+      <td>${it.refused ? "拒答" : (it.rerank_degraded ? "降级" : "正常")}</td>
+    </tr>`).join("") : '<tr><td colspan="6" class="empty">暂无请求记录。</td></tr>';
+  } catch (_) {}
+}
+
+renderPresets();
+loadMeta();
+$("askBtn").addEventListener("click", submitQA);
+$("query").addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") submitQA(); });
+$("tracesPanel").addEventListener("toggle", () => { if ($("tracesPanel").open) loadTraces(); });
+$("refreshTraces").addEventListener("click", loadTraces);
+</script>
+</body>
+</html>

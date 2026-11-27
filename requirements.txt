@@ -13,4 +13,6 @@ jieba>=0.42.1,<1.0.0         # BM25 中文分词
 rank-bm25>=0.2.2,<1.0.0      # BM25Okapi 稀疏检索
 chromadb>=1.0.0,<2.0.0       # 本地向量持久化；会连带 onnxruntime，但全部显式传向量，默认 ONNX 模型永不加载
 
-# === Week 3 待追加（先不装）：fastapi, uvicorn ===
+# === Week 3: FastAPI 服务、限流熔断与极简单页托管 ===
+fastapi>=0.115.0,<1.0.0      # Web API 框架与离线 TestClient
+uvicorn>=0.30.0,<1.0.0       # ASGI 轻量服务容器

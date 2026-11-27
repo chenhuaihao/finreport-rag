@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from app.core.config import Settings
 from app.db.database import Database
 
+BEIJING_TZ = timezone(timedelta(hours=8))
 STAGE_COLUMNS = ("bm25_ms", "embed_ms", "vector_ms", "rerank_ms", "llm_ms", "total_ms")
 TOKEN_COLUMNS = ("embed_tokens", "prompt_tokens", "completion_tokens", "rerank_tokens")
 TRACE_COLUMNS = (
@@ -22,6 +23,13 @@ TRACE_COLUMNS = (
 
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
+def beijing_day_start_utc_iso(now: datetime | None = None) -> str:
+    """计算北京时间当日 00:00:00+08:00 对应的 UTC ISO 字符串，与 created_at 口径一致。"""
+    current = (now.astimezone(BEIJING_TZ) if now else datetime.now(BEIJING_TZ))
+    day_start = current.replace(hour=0, minute=0, second=0, microsecond=0)
+    return day_start.astimezone(timezone.utc).isoformat(timespec="milliseconds")
 
 
 class TraceRecord(BaseModel):
@@ -113,6 +121,8 @@ def summarize_traces(
         for s in STAGE_COLUMNS
     }
     total_cost = sum(r["estimated_cost_cny"] for r in rows)
+    degraded_count = sum(1 for r in rows if r["rerank_degraded"])
+    refusal_count = sum(1 for r in rows if r["refused"])
     return {
         "count": count,
         "config_mode": config_mode,
@@ -120,7 +130,49 @@ def summarize_traces(
         "tokens": {t: int(sum(r[t] for r in rows)) for t in TOKEN_COLUMNS},
         "total_cost_cny": round(total_cost, 6),
         "avg_cost_cny": round(total_cost / count, 8) if count else 0.0,
-        "refusal_rate": round(sum(r["refused"] for r in rows) / count, 4) if count else 0.0,
-        "degraded_rate": round(sum(r["rerank_degraded"] for r in rows) / count, 4) if count else 0.0,
+        "refusal_count": refusal_count,
+        "refusal_rate": round(refusal_count / count, 4) if count else 0.0,
+        "degraded_count": degraded_count,
+        "degraded_rate": round(degraded_count / count, 4) if count else 0.0,
         "error_count": sum(1 for r in rows if r["error_type"]),
     }
+
+
+def get_daily_estimated_cost(db: Database, since_iso: str | None = None) -> tuple[float, int]:
+    """统计指定起始 UTC 时间戳（默认北京时间今日 00:00）以来的累计估算费用与请求数。"""
+    start_iso = since_iso or beijing_day_start_utc_iso()
+    rows = db.fetchall(
+        "SELECT COALESCE(SUM(estimated_cost_cny), 0.0) AS cost_sum, COUNT(*) AS cnt "
+        "FROM query_traces WHERE created_at >= ?",
+        (start_iso,),
+    )
+    row = rows[0]
+    return float(row["cost_sum"] or 0.0), int(row["cnt"] or 0)
+
+
+def list_traces(
+    db: Database,
+    limit: int = 20,
+    offset: int = 0,
+    config_mode: str | None = None,
+) -> tuple[list[dict[str, Any]], int]:
+    """分页查询近期 query_traces 摘要与总记录数。"""
+    clauses: list[str] = []
+    params: list[Any] = []
+    if config_mode:
+        clauses.append("config_mode = ?")
+        params.append(config_mode)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    total = int(db.fetchall(f"SELECT COUNT(*) AS cnt FROM query_traces {where}", params)[0]["cnt"])
+    cols = ", ".join(TRACE_COLUMNS)
+    rows = db.fetchall(
+        f"SELECT {cols} FROM query_traces {where} ORDER BY created_at DESC LIMIT ? OFFSET ?",
+        [*params, limit, offset],
+    )
+    items: list[dict[str, Any]] = []
+    for row in rows:
+        item = dict(row)
+        item["rerank_degraded"] = bool(item["rerank_degraded"])
+        item["refused"] = bool(item["refused"])
+        items.append(item)
+    return items, total
