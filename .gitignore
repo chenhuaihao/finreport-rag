@@ -38,3 +38,8 @@ htmlcov/
 .idea/
 .DS_Store
 Thumbs.db
+
+# --- 评测中间产物（仅保留冻结集、锁文件与校准报告 judge_calibration.md）---
+eval/results/
+eval/calibration_blind.csv
+eval/calibration_key.json

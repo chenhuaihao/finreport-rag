@@ -41,6 +41,7 @@ class RetrievedChunk(BaseModel):
     rrf_score: float
     rerank_score: float | None = None
     child_ids: list[str] = Field(default_factory=list)
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class Citation(BaseModel):

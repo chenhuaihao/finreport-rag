@@ -51,7 +51,13 @@ class QAPipeline:
         self.llm = llm
         self.reranker = reranker
 
-    def answer(self, req: QARequest) -> QAResponse:
+    def answer(
+        self,
+        req: QARequest,
+        *,
+        generate: bool = True,
+        persist_trace: bool = True,
+    ) -> QAResponse:
         s = self.settings
         mode = req.config_mode or s.default_config_mode
         spec = MODE_SPECS[mode]
@@ -91,6 +97,9 @@ class QAPipeline:
             if not selected:
                 # 无候选 / 重排低于阈值：直接拒答，不调用 LLM，节省费用
                 answer, refused = REFUSAL_TEXT, True
+            elif not generate:
+                # 仅检索模式（如消融实验省预算组）：跳过 LLM 生成，保持 0 生成费用
+                answer, refused = "", False
             else:
                 parent_list = [p for p, _ in selected]
                 answer = self._generate(req.query, parent_list, timings, usage)
@@ -106,10 +115,11 @@ class QAPipeline:
             )
             if error_type is None and vector_degraded:
                 error_type = "vector_degraded"
-            self._persist_trace(
-                trace_id, req, mode, filters, timings, usage, candidates_in,
-                len(selected), top1, degraded, refused, error_type,
-            )
+            if persist_trace:
+                self._persist_trace(
+                    trace_id, req, mode, filters, timings, usage, candidates_in,
+                    len(selected), top1, degraded, refused, error_type,
+                )
 
         return QAResponse(
             trace_id=trace_id,
@@ -122,7 +132,7 @@ class QAPipeline:
             candidates_in=candidates_in,
             chunks=[self._to_retrieved(p, cands) for p, cands in selected],
             citations=citations,
-            citation_missing=(not refused) and not citations,
+            citation_missing=generate and (not refused) and not citations,
             timings=timings,
             usage=usage,
         )
@@ -210,6 +220,7 @@ class QAPipeline:
             rrf_score=round(max(c.rrf_score for c in cands), 6),
             rerank_score=max(rerank_scores) if rerank_scores else None,
             child_ids=[c.child.chunk_id for c in cands],
+            metadata=dict(parent.metadata),
         )
 
     def _persist_trace(
