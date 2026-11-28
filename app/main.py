@@ -14,6 +14,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import MODE_SPECS, Settings
@@ -29,7 +30,8 @@ from app.routers.qa import router as qa_router
 from app.routers.system import router as system_router
 
 logger = logging.getLogger(__name__)
-_STATIC_INDEX = Path(__file__).resolve().parent.parent / "static" / "index.html"
+_STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+_STATIC_INDEX = _STATIC_DIR / "index.html"
 
 
 @dataclass
@@ -164,6 +166,8 @@ def create_app(settings: Settings | None = None, runtime: AppRuntime | None = No
     _register_exception_handlers(application)
     application.include_router(system_router)
     application.include_router(qa_router)
+    if _STATIC_DIR.exists():
+        application.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
 
     @application.get("/", include_in_schema=False)
     def serve_index() -> Any:

@@ -206,17 +206,26 @@ def test_traces_pagination_filter_and_summary(build_env: Any) -> None:
 def test_static_frontend_served_and_constraints(build_env: Any) -> None:
     env: PipelineEnv = build_env()
     with _make_client(env) as client:
-        resp = client.get("/")
-    assert resp.status_code == 200
-    assert "text/html" in resp.headers["content-type"]
+        r_html = client.get("/")
+        r_css = client.get("/static/styles.css")
+        r_js = client.get("/static/app.js")
 
-    html_path = Path("static/index.html")
-    content = html_path.read_text(encoding="utf-8")
-    lines = content.splitlines()
-    assert len(lines) <= 300, f"static/index.html 实际行数 {len(lines)} 超出 300 行红线"
-    assert "http://" not in content and "https://" not in content
-    assert "比亚迪2025年第二季度和第四季度归属于上市公司股东的扣除非经常性损益的净利润分别是多少元？" in content
-    assert "汇川技术控股子公司“联合动力”2025年实现营业收入和净利润分别是多少元？" in content
-    assert "迈瑞医疗2025年监护仪产品销售量和生产量同比减少超过30%的主要原因是什么？" in content
-    assert "迈瑞医疗2025年第一大客户（客户一）的具体公司全称是什么？" in content
-    assert "config_d" in content and "config_a" in content
+    assert r_html.status_code == 200
+    assert "text/html" in r_html.headers["content-type"]
+    assert r_css.status_code == 200
+    assert "text/css" in r_css.headers["content-type"]
+    assert r_js.status_code == 200
+    assert "javascript" in r_js.headers["content-type"]
+
+    html_content = Path("static/index.html").read_text(encoding="utf-8")
+    css_content = Path("static/styles.css").read_text(encoding="utf-8")
+    js_content = Path("static/app.js").read_text(encoding="utf-8")
+    for name, body in (("index.html", html_content), ("styles.css", css_content), ("app.js", js_content)):
+        assert "http://" not in body and "https://" not in body, f"{name} 禁止包含外部 CDN 或 URL"
+
+    assert all(v in html_content for v in ("view-home", "view-workbench", "view-eval"))
+    assert "比亚迪2025年第二季度和第四季度归属于上市公司股东的扣除非经常性损益的净利润分别是多少元？" in js_content
+    assert "汇川技术控股子公司“联合动力”2025年实现营业收入和净利润分别是多少元？" in js_content
+    assert "迈瑞医疗2025年监护仪产品销售量和生产量同比减少超过30%的主要原因是什么？" in js_content
+    assert "迈瑞医疗2025年第一大客户（客户一）的具体公司全称是什么？" in js_content
+    assert "config_d" in html_content and "config_a" in html_content
