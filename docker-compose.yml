@@ -1,0 +1,18 @@
+services:
+  finreport-rag:
+    build: .
+    container_name: finreport-rag
+    ports:
+      - "8001:8001"
+    env_file:
+      - .env
+    environment:
+      SQLITE_DB_PATH: /app/data/finreport.db
+      CHROMA_PERSIST_DIR: /app/data/chroma
+      INDEX_MANIFEST_PATH: /app/data/index_manifest.json
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8001
+    volumes:
+      - ./data:/app/data
+    mem_limit: 1536m
+    restart: unless-stopped

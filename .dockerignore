@@ -1,0 +1,52 @@
+# Git 与版本控制元数据
+.git
+.gitignore
+.gitattributes
+
+# 本地密钥与环境配置（运行期由 env_file / 环境变量注入）
+.env
+.env.*
+!.env.example
+
+# 虚拟环境与 Python 编译/测试缓存
+.venv
+venv
+__pycache__
+*.py[cod]
+*$py.class
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+
+# 文档截图、离线脚本与测试目录（不进入运行期镜像）
+docs/
+scripts/
+tests/
+PROJECT2_FINREPORT_RAG_HANDOFF.md
+
+# 大体积原始 PDF 与预构建本地索引（生产通过 ./data:/app/data 挂载复用）
+data/raw/
+data/sample/
+data/processed/
+data/chroma/
+data/index_manifest.json
+*.pdf
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# 评测中间结果与盲评键文件
+eval/results/
+eval/calibration_*.csv
+eval/calibration_*.json
+
+# 日志与 IDE 临时文件
+*.log
+.vscode
+.idea
+.DS_Store
+Thumbs.db
