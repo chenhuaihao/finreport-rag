@@ -27,64 +27,107 @@
       <button type="button" class="nav-pill" data-nav="eval">评测报告</button>
     </nav>
 
-    <div id="healthPill" class="health-pill">
-      <span class="pulse-dot"></span>
-      <span id="healthText">正在连接年报库…</span>
+    <div class="topbar-right">
+      <div id="healthPill" class="health-pill">
+        <span class="pulse-dot"></span>
+        <span id="healthText">正在连接年报库…</span>
+      </div>
+      <a
+        class="github-icon-btn spotlight"
+        href="https://github.com/chenhuaihao/finreport-rag"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="GitHub 仓库"
+        title="查看 GitHub 源码"
+      >
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path>
+        </svg>
+      </a>
     </div>
   </header>
 
   <main class="app-shell">
     <!-- 视图 1：首页 -->
     <section id="view-home">
-      <div class="hero-grid">
-        <div>
-          <h1 class="hero-title">
-            问上市公司年报，每句结论都有<br />
-            <span class="hero-word-wrap">
-              <span id="heroWord" class="hero-word">原页页码出处</span>
-              <span class="hero-cursor"></span>
-            </span>
-          </h1>
-          <p class="hero-sub">
-            已收录比亚迪、汇川技术、迈瑞医疗 2025 年报（共 877 页），直接提问即可获得带页码标注和原文财务表格的精准回答。
-          </p>
-          <div class="hero-badges">
-            <div class="stat-badge"><strong>877 页</strong>真实上市公司年报</div>
-            <div class="stat-badge"><strong>100%</strong>复杂表格找得准</div>
-            <div class="stat-badge"><strong>94%</strong>问答准确 · 不瞎编</div>
+      <div class="hero-stage">
+        <div class="hero-grid">
+          <div class="hero-intro">
+            <div class="hero-eyebrow">2025 年报原文溯源引擎</div>
+            <h1 class="hero-title">问年报，答案<mark class="hl-mark">附原页</mark></h1>
+            <p class="hero-sub">
+              已收录比亚迪、汇川技术、迈瑞医疗 2025 年报（共 877 页），直接提问即可获得附页码出处与原页财务表格对照的精准结论。
+            </p>
           </div>
-          <div class="hero-cta">
-            <button type="button" class="btn-primary" data-go="workbench">
-              立即提问
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-            </button>
-            <button type="button" class="btn-ghost" data-go="eval">查看技术评测</button>
-          </div>
-        </div>
 
-        <div class="demo-shell" aria-label="真实财报问答效果示例">
-          <div class="demo-top">
-            <span>真实年报问答效果示例</span>
-            <span class="demo-tag">已核验原页</span>
+          <div class="hero-actions">
+            <div class="hero-metrics-grid" aria-label="核心评测表现">
+              <div class="metric-cell"><strong>877 页</strong><span>3 家年报原文</span></div>
+              <div class="metric-cell"><strong>12 / 12</strong><span>复杂表格命中</span></div>
+              <div class="metric-cell"><strong>94.1%</strong><span>冻结测试正确</span></div>
+            </div>
+            <div class="hero-cta">
+              <button type="button" class="btn-primary spotlight" data-go="workbench">
+                立即提问
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+              </button>
+              <button type="button" class="btn-ghost spotlight" data-go="eval">查看技术评测</button>
+            </div>
           </div>
-          <div class="demo-q">问：比亚迪 2025 年第二季度和第四季度扣非净利润各是多少？</div>
-          <div class="demo-a">
-            答：2025 年第二季度为 <strong>5,428,114,000.00 元</strong><span class="num-human">（约 54.28 亿元）</span>，第四季度为 <strong>8,955,211,000.00 元</strong><span class="num-human">（约 89.55 亿元）</span>
-            <span class="cite-pill" style="cursor:default;">[比亚迪 P.12] ✓</span>
-          </div>
-          <div>
-            <div class="demo-src">来源对照：比亚迪 2025 年报 · P.12 第二节 主要财务指标</div>
-            <div class="table-wrap">
-              <table class="fin-table">
-                <thead><tr><th>季度（2025 年）</th><th class="num">扣非归母净利润（元）</th></tr></thead>
+
+          <div id="heroDemo" class="demo-shell spotlight" aria-label="真实财报问答效果演示">
+            <div class="demo-top">
+              <span class="demo-top-label">真实年报问答效果演示</span>
+            </div>
+
+            <div class="demo-q">
+              <span class="demo-role">问</span>
+              <span class="demo-q-body">
+                <span id="demoQuestion">比亚迪 2025 年第二季度和第四季度扣非净利润各是多少？</span><span id="demoCaret" class="demo-caret" aria-hidden="true" hidden></span>
+              </span>
+            </div>
+
+            <div id="demoAnswer" class="demo-a">
+              <span class="demo-role ans">答</span>
+              <div class="demo-a-body">
+                <span class="demo-seg is-visible" data-demo-seg="q2">
+                  2025 年第二季度为 <strong>54.28 亿元</strong>
+                  <button type="button" class="cite-pill demo-cite" data-demo-row="q2">[比亚迪 P.11-12] ✓</button>
+                </span><span class="demo-seg is-visible" data-demo-seg="q4">，第四季度为 <strong>89.55 亿元</strong>
+                  <button type="button" class="cite-pill demo-cite" data-demo-row="q4">[比亚迪 P.11-12] ✓</button>
+                </span>
+              </div>
+            </div>
+
+            <div class="paper-excerpt" aria-label="年报原页表格摘录">
+              <div class="paper-header">
+                <span>比亚迪股份有限公司 2025 年年度报告全文</span>
+                <span class="paper-page-num">P.11-12</span>
+              </div>
+              <div class="paper-sec">
+                <span>八、分季度主要财务指标</span>
+                <span class="paper-unit">单位：元</span>
+              </div>
+              <table class="paper-table">
+                <thead>
+                  <tr><th>季度（2025 年）</th><th class="num">扣非归母净利润（元）</th></tr>
+                </thead>
                 <tbody>
-                  <tr class="row-hit"><td>第二季度</td><td class="num cell-hit">5,428,114,000.00</td></tr>
-                  <tr class="row-hit"><td>第四季度</td><td class="num cell-hit">8,955,211,000.00</td></tr>
+                  <tr class="paper-row"><td>第一季度</td><td class="num">8,171,627,000.00</td></tr>
+                  <tr class="paper-row paper-hit is-lit" data-paper-row="q2"><td>第二季度</td><td class="num">5,428,114,000.00</td></tr>
+                  <tr class="paper-row"><td>第三季度</td><td class="num">6,890,751,000.00</td></tr>
+                  <tr class="paper-row paper-hit is-lit" data-paper-row="q4"><td>第四季度</td><td class="num">8,955,211,000.00</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </div>
+
+        <button id="scrollCue" type="button" class="scroll-cue" aria-label="向下查看收录年报">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
       </div>
 
       <div id="corpusStrip" class="corpus-strip">
@@ -92,9 +135,9 @@
       </div>
     </section>
 
-    <!-- 视图 2：单列聚焦财报问答页（R1-R6） -->
+    <!-- 视图 2：Apple Split View 固定视口双栏财报问答 -->
     <section id="view-workbench" hidden>
-      <div class="qa-flow">
+      <div id="qaFlow" class="qa-flow">
         <div id="qaConsole" class="glass-card qa-console">
           <div class="console-head">
             <h1 class="console-title">向 2025 年报提问</h1>
@@ -114,7 +157,7 @@
               <span id="charCount" class="composer-meta">0 / 500 · Ctrl+Enter 发送</span>
               <div class="composer-btns">
                 <button id="clearSessionBtn" type="button" class="btn-ghost" hidden>新提问</button>
-                <button id="askBtn" type="button" class="btn-primary">提问</button>
+                <button id="askBtn" type="button" class="btn-primary spotlight">提问</button>
               </div>
             </div>
           </div>
@@ -131,137 +174,178 @@
           </div>
         </div>
 
-        <!-- 单列自上而下结果流：回答 -> 原文出处 -->
-        <article id="answerCard" class="glass-card answer-card reveal" hidden>
-          <div id="qBubble" class="q-line"></div>
-          <div id="alertArea"></div>
-          <div id="answerBody" class="answer-prose"></div>
-          <details id="traceToggle" class="trace-toggle" hidden>
-            <summary>查看本次耗时与费用</summary>
-            <div id="traceDetail" class="trace-detail"></div>
-          </details>
-        </article>
+        <!-- 固定视口 40% / 60% 分栏：左栏回答常驻，右栏深石板文档检视器独立滚动 -->
+        <div id="qaResultGrid" class="qa-result-grid" hidden>
+          <article id="answerCard" class="glass-card answer-card spotlight reveal" hidden>
+            <div class="ans-head">
+              <span class="ans-title">分析结论</span>
+            </div>
+            <div id="alertArea"></div>
+            <div id="answerBody" class="answer-prose"></div>
+            <details id="traceToggle" class="trace-toggle" hidden>
+              <summary>耗时与费用明细</summary>
+              <div id="traceDetail" class="trace-detail"></div>
+            </details>
+          </article>
 
-        <section id="evidenceSection" class="ev-section" hidden>
-          <div class="ev-sec-head">
-            <h2 class="ev-sec-title">年报原文出处</h2>
-            <span id="evSecHint" class="ev-sec-hint">点击上方页码可直接定位原文行</span>
-          </div>
-          <div id="evidenceList" class="ev-list"></div>
-        </section>
+          <section id="evidenceSection" class="ev-pane spotlight" hidden>
+            <div class="inspector-head">
+              <div id="evidenceTabs" class="ev-tabs" role="tablist" aria-label="溯源原页切换"></div>
+              <div id="inspectorMeta" class="inspector-meta"></div>
+            </div>
+            <div id="evidenceStage" class="inspector-body"></div>
+          </section>
+        </div>
       </div>
     </section>
 
-    <!-- 视图 3：技术消融评测与实时成本账本（面向技术面试） -->
+    <!-- 视图 3：宽屏 3 层消融评测与 LangSmith 风格观测看板 -->
     <section id="view-eval" class="eval-stack" hidden>
-      <div class="glass-card eval-banner">
-        <span><strong>离线评测基准</strong>：冻结测试集 40 题（SHA-256 锁定，仅跑 1 次）</span>
-        <span><strong>索引口径</strong>：生产索引 1,965 父块 / 4,771 子块 · 对照基线 2,432 块</span>
+      <div class="eval-head">
+        <h1 class="eval-page-title">离线消融与在线观测</h1>
+        <span class="eval-lock-badge">冻结测试集 N=40 · SHA-256 锁定</span>
       </div>
 
+      <!-- 第 1 层：4 张高留白极简 KPI 卡 -->
       <div class="kpi-grid">
-        <div class="glass-card kpi-card">
-          <div class="kpi-label">原页命中率（Page Hit@5）</div>
-          <div class="kpi-val">100.0%</div>
-          <div class="kpi-sub">34 / 34 全命中（基线 67.7%）</div>
-        </div>
-        <div class="glass-card kpi-card">
-          <div class="kpi-label">纯 PDF 复杂表命中率</div>
-          <div class="kpi-val">100.0%</div>
-          <div class="kpi-sub">12 / 12 全命中（基线 50.0%）</div>
-        </div>
-        <div class="glass-card kpi-card">
+        <div class="glass-card kpi-card spotlight">
           <div class="kpi-label">端到端回答正确率</div>
-          <div class="kpi-val">94.1%</div>
-          <div class="kpi-sub">32 / 34（较基线 +35.3 个百分点）</div>
+          <div class="kpi-main">
+            <div class="kpi-val">94.1%</div>
+            <span class="kpi-pill up">↑ +35.3 pp</span>
+          </div>
         </div>
-        <div class="glass-card kpi-card">
-          <div class="kpi-label">裁判盲评一致度（Kappa）</div>
-          <div class="kpi-val">1.0000</div>
-          <div class="kpi-sub">30 条人工盲评一致率 100.0%</div>
+        <div class="glass-card kpi-card spotlight">
+          <div class="kpi-label">纯 PDF 复杂表命中</div>
+          <div class="kpi-main">
+            <div class="kpi-val">100.0%</div>
+            <span class="kpi-pill">12/12 全中</span>
+          </div>
+        </div>
+        <div class="glass-card kpi-card spotlight">
+          <div class="kpi-label">原页命中率 (Hit@5)</div>
+          <div class="kpi-main">
+            <div class="kpi-val">100.0%</div>
+            <span class="kpi-pill">100% 命中</span>
+          </div>
+        </div>
+        <div class="glass-card kpi-card spotlight">
+          <div class="kpi-label">裁判盲评一致度</div>
+          <div class="kpi-main">
+            <div class="kpi-val">1.0000</div>
+            <span class="kpi-pill">30 题盲评</span>
+          </div>
         </div>
       </div>
 
-      <!-- 同一问题下 Config A vs Config D 并排实测对比 -->
-      <div class="glass-card panel-box">
-        <h2 class="panel-title">同一问题下：基础切分（Config A）vs 表格保护精排（Config D）效果对照</h2>
-        <div style="font-size:13px;color:var(--text-2);margin-bottom:12px;">
-          示例问题（Dev 集）：「比亚迪 2025 年第二季度和第四季度归属于上市公司股东的扣除非经常性损益的净利润分别是多少元？」
+      <!-- 第 2 层：满宽横向双色对比条形图 -->
+      <div class="glass-card panel-box chart-hero spotlight">
+        <div class="chart-head">
+          <h2 class="panel-title" style="margin:0;">Config A vs Config D 核心消融对比</h2>
+          <div class="chart-legend" aria-label="图表图例">
+            <span class="legend-item"><span class="legend-dot a"></span>Config A（固定 500 字基线）</span>
+            <span class="legend-item"><span class="legend-dot d"></span>Config D（父子切分 + 表格保护 + 精排）</span>
+          </div>
         </div>
-        <div class="cmp-grid">
-          <div class="cmp-box bad">
-            <div style="font-size:12.5px;font-weight:700;color:#fda4af;margin-bottom:6px;">Config A（固定 500 字切分 · 无精排）</div>
-            <div style="font-size:12.5px;color:var(--text-2);line-height:1.65;">
-              固定滑窗在 500 字边界将财务附表腰斩，表头与季度数值行分离，模型缺乏完整上下文只能触发拒答（测试集表格类问题误拒率高达 <strong>57.1%</strong>，正确率仅 <strong>35.7%</strong>）。
+        <div id="ablationBars" class="ablation-wide"></div>
+      </div>
+
+      <!-- 第 3 层：满宽 Tab 切换（微条形消融表 / 实时观测瀑布流） -->
+      <div class="glass-card panel-box eval-tabs-panel">
+        <div class="eval-tab-bar" role="tablist" aria-label="评测明细与账本切换">
+          <button type="button" class="eval-tab active" data-eval-tab="ablation" role="tab" aria-selected="true">4 组消融实测明细</button>
+          <button type="button" class="eval-tab" data-eval-tab="traces" role="tab" aria-selected="false">实时观测账本</button>
+        </div>
+
+        <div id="evalTabAblation">
+          <div style="overflow-x:auto;">
+            <table class="data-table data-bar-table">
+              <thead>
+                <tr><th>配置</th><th>切分方式</th><th>精排</th><th>原页命中</th><th>MRR@5</th><th>表格 (纯PDF表)</th><th>误拒率</th><th>忠实度 / 正确率</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>config_a</td><td>固定 500 字</td><td>✗</td>
+                  <td><span>67.7%</span><span class="cell-bar"><span class="cell-bar-fill" style="width:67.7%"></span></span></td>
+                  <td>0.5132</td>
+                  <td><span>57.1% (50.0%)</span><span class="cell-bar"><span class="cell-bar-fill" style="width:57.1%"></span></span></td>
+                  <td><span>32.4%</span><span class="cell-bar"><span class="cell-bar-fill" style="width:32.4%"></span></span></td>
+                  <td><span>64.7% / 58.8%</span><span class="cell-bar"><span class="cell-bar-fill" style="width:58.8%"></span></span></td>
+                </tr>
+                <tr>
+                  <td>config_b</td><td>父子+表保护</td><td>✗</td>
+                  <td><span>97.1%</span><span class="cell-bar"><span class="cell-bar-fill" style="width:97.1%"></span></span></td>
+                  <td>0.8971</td>
+                  <td><span>100.0% (100.0%)</span><span class="cell-bar"><span class="cell-bar-fill" style="width:100%"></span></span></td>
+                  <td><span class="muted-dash" title="省预算模式仅测检索">—</span></td>
+                  <td><span class="muted-dash" title="省预算模式仅测检索">—</span></td>
+                </tr>
+                <tr>
+                  <td>config_c</td><td>固定 500 字</td><td>✓</td>
+                  <td><span>67.7%</span><span class="cell-bar"><span class="cell-bar-fill" style="width:67.7%"></span></span></td>
+                  <td>0.5711</td>
+                  <td><span>50.0% (41.7%)</span><span class="cell-bar"><span class="cell-bar-fill" style="width:50%"></span></span></td>
+                  <td><span>0.0%</span><span class="cell-bar"><span class="cell-bar-fill" style="width:0%"></span></span></td>
+                  <td><span class="muted-dash" title="省预算模式仅测检索">—</span></td>
+                </tr>
+                <tr class="hl">
+                  <td><strong>config_d</strong></td><td>父子+表保护</td><td>✓</td>
+                  <td><strong>100.0%</strong><span class="cell-bar"><span class="cell-bar-fill" style="width:100%"></span></span></td>
+                  <td>0.8284</td>
+                  <td><strong>100.0% (100.0%)</strong><span class="cell-bar"><span class="cell-bar-fill" style="width:100%"></span></span></td>
+                  <td><strong>2.9%</strong><span class="cell-bar"><span class="cell-bar-fill" style="width:2.9%"></span></span></td>
+                  <td><strong>97.1% / 94.1%</strong><span class="cell-bar"><span class="cell-bar-fill" style="width:94.1%"></span></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="eval-footnote">冻结测试集 N=40 · SHA-256 锁定 · 评测总费 ¥0.69</div>
+        </div>
+
+        <div id="evalTabTraces" hidden>
+          <div class="traces-mini-kpis">
+            <div class="mini-kpi"><div class="mini-kpi-label">今日请求</div><div id="trTodayCount" class="mini-kpi-val">-</div></div>
+            <div class="mini-kpi"><div class="mini-kpi-label">平均 / P95 耗时</div><div id="trLatency" class="mini-kpi-val">-</div></div>
+            <div class="mini-kpi"><div class="mini-kpi-label">安全拒答</div><div id="trRefusal" class="mini-kpi-val">-</div></div>
+            <div class="mini-kpi">
+              <div class="mini-kpi-label">今日预算</div>
+              <div id="trBudget" class="mini-kpi-val">-</div>
+              <div class="budget-track"><div id="budgetFill" class="budget-fill" style="width:0%;"></div></div>
             </div>
           </div>
-          <div class="cmp-box good">
-            <div style="font-size:12.5px;font-weight:700;color:#6ee7b7;margin-bottom:6px;">Config D（父子切分 + 表格原子保护 + 精排）</div>
-            <div style="font-size:12.5px;color:var(--text-2);line-height:1.65;">
-              跨页附表合并并继承表头作为完整父块送入模型，精确提取 Q2（5,428,114,000.00 元）与 Q4（8,955,211,000.00 元）并锚定 <code>[比亚迪 P.12]</code>（测试集表格类问题 <strong>14/14 = 100.0%</strong> 正确）。
-            </div>
-          </div>
-        </div>
-      </div>
 
-      <div class="eval-2col">
-        <div class="glass-card panel-box">
-          <h2 class="panel-title">分层指标对比（基础基线 Config A vs 生产默认 Config D）</h2>
-          <div id="ablationBars"></div>
-        </div>
-
-        <div class="glass-card panel-box" style="overflow-x:auto;">
-          <h2 class="panel-title">4 组消融实测明细（测试集 N=40 · 评测总费 ¥0.6897）</h2>
-          <table class="data-table">
-            <thead>
-              <tr><th>配置</th><th>切分方式</th><th>精排</th><th>原页命中</th><th>排名分 MRR</th><th>表格 (纯PDF表)</th><th>误拒率</th><th>忠实度 / 正确率</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>config_a</td><td>固定 500 字</td><td>✗</td><td>67.7%</td><td>0.5132</td><td>57.1% (50.0%)</td><td>32.4%</td><td>64.7% / 58.8%</td></tr>
-              <tr><td>config_b</td><td>父子+表保护</td><td>✗</td><td>97.1%</td><td>0.8971</td><td>100.0% (100.0%)</td><td>仅测检索(省预算)</td><td>仅测检索</td></tr>
-              <tr><td>config_c</td><td>固定 500 字</td><td>✓</td><td>67.7%</td><td>0.5711</td><td>50.0% (41.7%)</td><td>0.0%</td><td>仅测检索</td></tr>
-              <tr class="hl"><td><strong>config_d</strong></td><td>父子+表保护</td><td>✓</td><td><strong>100.0%</strong></td><td>0.8284</td><td><strong>100.0% (100.0%)</strong></td><td><strong>2.9%</strong></td><td><strong>97.1% / 94.1%</strong></td></tr>
-            </tbody>
-          </table>
-          <div class="honest-note">
-            <strong>小样本诚实声明</strong>：冻结测试集共 40 题（单题权重 2.5%，含 34 道可答题 + 6 道不可答题），仅反映当前 3 份年报语料下的趋势性差异，不主张大样本统计显著性；生产 D 已作答子集忠实度为 100.0%（33/33），仅 2 题失分并已逐题归因。
-          </div>
-        </div>
-      </div>
-
-      <div class="glass-card panel-box">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
-          <h2 class="panel-title" style="margin:0;">实时请求成本账本（汇总耗时与预算）</h2>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <div id="traceModeFilter" class="pill-group">
-              <button type="button" class="filter-pill active" data-tmode="">全部记录</button>
-              <button type="button" class="filter-pill" data-tmode="config_d">生产 D</button>
-              <button type="button" class="filter-pill" data-tmode="config_a">基线 A</button>
+          <div class="traces-toolbar">
+            <div class="traces-filters">
+              <div id="traceStatusFilter" class="pill-group" aria-label="按状态筛选">
+                <button type="button" class="filter-pill active" data-tstatus="all">全部</button>
+                <button type="button" class="filter-pill" data-tstatus="normal">正常</button>
+                <button type="button" class="filter-pill" data-tstatus="refused">安全拒答</button>
+              </div>
+              <div id="traceModeFilter" class="pill-group" aria-label="按策略筛选">
+                <button type="button" class="filter-pill active" data-tmode="">全部策略</button>
+                <button type="button" class="filter-pill" data-tmode="config_d">config_d</button>
+                <button type="button" class="filter-pill" data-tmode="config_a">config_a</button>
+              </div>
             </div>
             <button id="refreshTracesBtn" type="button" class="btn-ghost" style="padding:5px 12px;font-size:12px;">刷新</button>
           </div>
-        </div>
 
-        <div class="kpi-grid" style="margin-bottom:14px;">
-          <div class="glass-card kpi-card"><div class="kpi-label">累计记录数</div><div id="trTotalCount" class="kpi-val">-</div></div>
-          <div class="glass-card kpi-card"><div class="kpi-label">平均 / P95 耗时</div><div id="trLatency" class="kpi-val" style="font-size:20px;">-</div></div>
-          <div class="glass-card kpi-card"><div class="kpi-label">平均单题成本</div><div id="trAvgCost" class="kpi-val" style="font-size:20px;">-</div></div>
-          <div class="glass-card kpi-card">
-            <div class="kpi-label">今日费用 / 日预算熔断线</div>
-            <div id="trBudget" class="kpi-val" style="font-size:20px;">-</div>
-            <div class="budget-track"><div id="budgetFill" class="budget-fill" style="width:0%;"></div></div>
+          <div style="overflow-x:auto;">
+            <table class="data-table traces-table">
+              <thead>
+                <tr><th>时间 (UTC+8)</th><th>策略</th><th>问题</th><th>耗时</th><th>Tokens</th><th>费用</th><th>状态</th></tr>
+              </thead>
+              <tbody id="tracesBody">
+                <tr><td colspan="7" style="color:var(--muted);">正在等待加载记录…</td></tr>
+              </tbody>
+            </table>
           </div>
-        </div>
 
-        <div style="overflow-x:auto;">
-          <table class="data-table">
-            <thead>
-              <tr><th>时间（北京时间 UTC+8）</th><th>配置</th><th>问题</th><th>总耗时</th><th>Tokens (输入/输出)</th><th>估算费用</th><th>状态</th></tr>
-            </thead>
-            <tbody id="tracesBody">
-              <tr><td colspan="7" style="color:var(--muted);">正在等待加载记录…</td></tr>
-            </tbody>
-          </table>
+          <div class="traces-pager">
+            <button id="tracesPrevBtn" type="button" class="btn-ghost" style="padding:4px 10px;font-size:12px;">上一页</button>
+            <span id="tracesPageInfo">1 / 1</span>
+            <button id="tracesNextBtn" type="button" class="btn-ghost" style="padding:4px 10px;font-size:12px;">下一页</button>
+          </div>
         </div>
       </div>
     </section>

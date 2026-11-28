@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import re
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -220,8 +221,21 @@ def test_static_frontend_served_and_constraints(build_env: Any) -> None:
     html_content = Path("static/index.html").read_text(encoding="utf-8")
     css_content = Path("static/styles.css").read_text(encoding="utf-8")
     js_content = Path("static/app.js").read_text(encoding="utf-8")
-    for name, body in (("index.html", html_content), ("styles.css", css_content), ("app.js", js_content)):
+    repo_url = "https://github.com/chenhuaihao/finreport-rag"
+    for name, body in (("styles.css", css_content), ("app.js", js_content)):
         assert "http://" not in body and "https://" not in body, f"{name} 禁止包含外部 CDN 或 URL"
+
+    html_urls = re.findall(r"https?://[^\s\"'<>()]+", html_content)
+    assert html_urls == [repo_url], f"index.html 仅允许包含项目仓库跳转链接：{html_urls}"
+    assert not re.search(
+        r"<(?:script|link|img|iframe)\b[^>]*\b(?:src|href)\s*=\s*[\"']https?://",
+        html_content,
+        flags=re.IGNORECASE,
+    ), "index.html 禁止加载任何外部 CDN 资源"
+    assert re.search(
+        rf"<a\b(?=[^>]*\bhref=\"{re.escape(repo_url)}\")(?=[^>]*\btarget=\"_blank\")(?=[^>]*\brel=\"noopener noreferrer\")[^>]*>",
+        html_content,
+    ), "index.html 缺少安全的 GitHub 仓库跳转链接"
 
     assert all(v in html_content for v in ("view-home", "view-workbench", "view-eval"))
     assert "比亚迪2025年第二季度和第四季度归属于上市公司股东的扣除非经常性损益的净利润分别是多少元？" in js_content
@@ -229,3 +243,23 @@ def test_static_frontend_served_and_constraints(build_env: Any) -> None:
     assert "迈瑞医疗2025年监护仪产品销售量和生产量同比减少超过30%的主要原因是什么？" in js_content
     assert "迈瑞医疗2025年第一大客户（客户一）的具体公司全称是什么？" in js_content
     assert "config_d" in html_content and "config_a" in html_content
+
+
+def test_static_js_helper_calls_defined() -> None:
+    """回归防线：确保 static/app.js 中被调用的内部函数均有定义，避免问答渲染 ReferenceError。"""
+    js_content = Path("static/app.js").read_text(encoding="utf-8")
+    defined = set(re.findall(r"\bfunction\s+([A-Za-z_$][\w$]*)\s*\(", js_content))
+    defined |= set(re.findall(r"\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=", js_content))
+    required = {
+        "cellMatchesHit",
+        "renderSnippetHtml",
+        "renderProseBlocks",
+        "renderQAResult",
+        "buildSortedEvidences",
+        "renderActiveEvidence",
+        "renderTracesTable",
+        "renderWaterfallRow",
+    }
+    missing = required - defined
+    assert not missing, f"static/app.js 缺少函数定义：{sorted(missing)}"
+    assert "function cellMatchesHit(" in js_content
